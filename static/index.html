@@ -137,6 +137,7 @@
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-mode="login">התחברות</button>
         <button type="button" class="auth-tab" data-mode="register">יצירת חשבון</button>
+        <button type="button" class="auth-tab" data-mode="reset">שכחתי סיסמה</button>
       </div>
 
       <form id="authForm" class="auth-form">
@@ -148,9 +149,16 @@
           <label>שם משתמש</label>
           <input type="text" id="authUsername" placeholder="למשל: yeuda" required autocomplete="username" />
         </div>
+        <div class="field hidden" id="recoveryField">
+          <label id="recoveryLabel">מילת שחזור (אם תשכח סיסמה)</label>
+          <input type="text" id="authRecoveryWord" placeholder="למשל: שם עיר / חיה אהובה" autocomplete="off" />
+        </div>
         <div class="field">
-          <label>סיסמה</label>
-          <input type="password" id="authPassword" placeholder="לפחות 4 תווים" required autocomplete="current-password" />
+          <label id="passwordLabel">סיסמה</label>
+          <div class="pw-wrap">
+            <input type="password" id="authPassword" placeholder="לפחות 4 תווים" required autocomplete="current-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="authPassword" title="הצג / הסתר סיסמה">👁️</button>
+          </div>
         </div>
         <label class="remember-row">
           <input type="checkbox" id="authRemember" checked />
@@ -496,6 +504,21 @@
 
         <div class="subpanel" id="sub-account">
           <div class="stats-grid" id="userStatsGrid"></div>
+          <div class="channel-box">
+            <div class="channel-head"><strong>🔐 שינוי סיסמה / מילת שחזור</strong></div>
+            <div class="ch-form">
+              <div class="pw-wrap">
+                <input type="password" id="changeCurrPw" placeholder="סיסמה נוכחית" />
+                <button type="button" class="pw-eye-btn" data-toggle-pw="changeCurrPw" title="הצג / הסתר">👁️</button>
+              </div>
+              <div class="pw-wrap">
+                <input type="password" id="changeNewPw" placeholder="סיסמה חדשה (לפחות 4 תווים)" />
+                <button type="button" class="pw-eye-btn" data-toggle-pw="changeNewPw" title="הצג / הסתר">👁️</button>
+              </div>
+              <input type="text" id="changeRecoveryWord" placeholder="מילת שחזור חדשה (אופציונלי)" />
+              <button type="button" class="btn-outline" id="changePasswordBtn">עדכן סיסמה</button>
+            </div>
+          </div>
           <div class="danger-zone">
             <button type="button" class="btn-outline" id="clearMemoryBtn">🗑️ נקה את הזיכרון האישי</button>
             <button type="button" class="btn-danger" id="logoutBtn">🚪 התנתק מהחשבון</button>

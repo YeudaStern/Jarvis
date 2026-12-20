@@ -31,6 +31,7 @@ from core.scheduler import ReminderScheduler
 from memory.db import (
     add_task,
     authenticate_user,
+    change_user_password,
     clear_all_facts,
     create_user,
     delete_fact,
@@ -49,6 +50,7 @@ from memory.db import (
     list_reminders,
     list_sessions,
     list_tasks,
+    reset_password_with_recovery,
     save_fact,
     save_note,
     update_task_status,
@@ -132,6 +134,20 @@ class AuthRequest(BaseModel):
     username: str
     password: str
     display_name: str = ""
+    recovery_word: str = ""
+    remember: bool = True
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+    recovery_word: Optional[str] = None
+
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    recovery_word: str
+    new_password: str
     remember: bool = True
 
 
@@ -253,15 +269,16 @@ def api_auth_me(request: Request):
 
 
 @app.post("/api/auth/register")
-def api_auth_register(req: AuthRequest, response: Response):
+def api_auth_register(req: AuthRequest, request: Request, response: Response):
     try:
-        user = create_user(req.username, req.password, display_name=req.display_name)
+        user = create_user(req.username, req.password, display_name=req.display_name, recovery_word=req.recovery_word)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    set_auth_cookie(response, user["id"], user["username"], remember=req.remember)
+    token = set_auth_cookie(request, response, user["id"], user["username"], remember=req.remember)
     settings = get_user_settings(user["id"])
     return {
         "authenticated": True,
+        "token": token,
         "user": user,
         "settings": _safe_settings_payload(settings),
         "stats": get_user_stats(user["id"]),
@@ -269,18 +286,45 @@ def api_auth_register(req: AuthRequest, response: Response):
 
 
 @app.post("/api/auth/login")
-def api_auth_login(req: AuthRequest, response: Response):
+def api_auth_login(req: AuthRequest, request: Request, response: Response):
     user = authenticate_user(req.username, req.password)
     if not user:
         raise HTTPException(status_code=401, detail="שם משתמש או סיסמה שגויים")
-    set_auth_cookie(response, user["id"], user["username"], remember=req.remember)
+    token = set_auth_cookie(request, response, user["id"], user["username"], remember=req.remember)
     settings = get_user_settings(user["id"])
     return {
         "authenticated": True,
+        "token": token,
         "user": user,
         "settings": _safe_settings_payload(settings),
         "stats": get_user_stats(user["id"]),
     }
+
+
+@app.post("/api/auth/reset-password")
+def api_auth_reset_password(req: ResetPasswordRequest, request: Request, response: Response):
+    try:
+        user = reset_password_with_recovery(req.username, req.recovery_word, req.new_password)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    token = set_auth_cookie(request, response, user["id"], user["username"], remember=req.remember)
+    settings = get_user_settings(user["id"])
+    return {
+        "authenticated": True,
+        "token": token,
+        "user": user,
+        "settings": _safe_settings_payload(settings),
+        "stats": get_user_stats(user["id"]),
+    }
+
+
+@app.post("/api/auth/change-password")
+def api_auth_change_password(req: ChangePasswordRequest, user: dict = Depends(require_user)):
+    try:
+        change_user_password(user["id"], req.current_password, req.new_password, recovery_word=req.recovery_word)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"status": "ok", "message": "הסיסמה עודכנה בהצלחה"}
 
 
 @app.post("/api/auth/logout")

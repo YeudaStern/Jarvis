@@ -55,6 +55,7 @@ def init_db() -> None:
                 username TEXT UNIQUE NOT NULL,
                 display_name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
+                recovery_hash TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL
             )
         """)
@@ -146,6 +147,7 @@ def init_db() -> None:
         """)
 
         # Safe migrations for pre-existing databases
+        _ensure_column(conn, "users", "recovery_hash", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
         _ensure_column(conn, "facts", "category", "TEXT NOT NULL DEFAULT 'general'")
         _ensure_column(conn, "facts", "user_id", "INTEGER NOT NULL DEFAULT 1")
@@ -163,7 +165,7 @@ def init_db() -> None:
 
 # --- Users & Settings ---
 
-def create_user(username: str, password: str, display_name: str = "") -> dict:
+def create_user(username: str, password: str, display_name: str = "", recovery_word: str = "") -> dict:
     uname = username.strip().lower()
     if len(uname) < 2:
         raise ValueError("שם משתמש חייב להכיל לפחות 2 תווים")
@@ -172,13 +174,15 @@ def create_user(username: str, password: str, display_name: str = "") -> dict:
     dname = (display_name or username).strip()
     now = _now()
     pw_hash = hash_password(password)
+    rec_clean = (recovery_word or "").strip().lower()
+    rec_hash = hash_password(rec_clean) if rec_clean else ""
     with _get_conn() as conn:
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (uname,)).fetchone()
         if existing:
             raise ValueError("שם המשתמש כבר תפוס")
         cur = conn.execute(
-            "INSERT INTO users (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
-            (uname, dname, pw_hash, now),
+            "INSERT INTO users (username, display_name, password_hash, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+            (uname, dname, pw_hash, rec_hash, now),
         )
         uid = cur.lastrowid
         conn.execute(
@@ -190,6 +194,46 @@ def create_user(username: str, password: str, display_name: str = "") -> dict:
         )
         conn.commit()
         return {"id": uid, "username": uname, "display_name": dname, "created_at": now}
+
+
+def change_user_password(user_id: int, current_password: str, new_password: str, recovery_word: Optional[str] = None) -> None:
+    if len(new_password) < 4:
+        raise ValueError("הסיסמה החדשה חייבת להכיל לפחות 4 תווים")
+    with _get_conn() as conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not row or not verify_password(current_password, row["password_hash"]):
+            raise ValueError("הסיסמה הנוכחית שגויה")
+        new_hash = hash_password(new_password)
+        if recovery_word is not None and recovery_word.strip():
+            rec_hash = hash_password(recovery_word.strip().lower())
+            conn.execute("UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ?", (new_hash, rec_hash, user_id))
+        else:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (new_hash, user_id))
+        conn.commit()
+
+
+def reset_password_with_recovery(username: str, recovery_word: str, new_password: str) -> dict:
+    uname = username.strip().lower()
+    rec = (recovery_word or "").strip().lower()
+    if len(new_password) < 4:
+        raise ValueError("הסיסמה החדשה חייבת להכיל לפחות 4 תווים")
+    with _get_conn() as conn:
+        row = conn.execute("SELECT * FROM users WHERE username = ?", (uname,)).fetchone()
+        if not row:
+            raise ValueError("משתמש לא נמצא")
+        stored_rec = row["recovery_hash"] or ""
+        if not stored_rec:
+            raise ValueError("לא הוגדרה מילת שחזור לחשבון זה. ניתן לשנות סיסמה מתוך האזור האישי או ליצור חשבון חדש.")
+        if not verify_password(rec, stored_rec):
+            raise ValueError("מילת השחזור שגויה")
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new_password), row["id"]))
+        conn.commit()
+        return {
+            "id": row["id"],
+            "username": row["username"],
+            "display_name": row["display_name"],
+            "created_at": row["created_at"],
+        }
 
 
 def authenticate_user(username: str, password: str) -> Optional[dict]:

@@ -1,3 +1,30 @@
+// Automatic persistent auth header + cookies on all API calls
+const _nativeFetch = window.fetch.bind(window);
+window.fetch = (input, init = {}) => {
+  const url = typeof input === "string" ? input : input.url;
+  if (url && url.startsWith("/api/")) {
+    const token = localStorage.getItem("jarvis_auth_token");
+    const headers = new Headers(init.headers || {});
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return _nativeFetch(input, { ...init, credentials: "include", headers });
+  }
+  return _nativeFetch(input, init);
+};
+
+// Password visibility eye toggle
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-toggle-pw]");
+  if (!btn) return;
+  const inp = document.getElementById(btn.dataset.togglePw);
+  if (!inp) return;
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  btn.textContent = show ? "🙈" : "👁️";
+  btn.classList.toggle("visible", show);
+});
+
 const state = {
   user: null,
   settings: null,
@@ -442,7 +469,17 @@ document.querySelectorAll(".auth-tab").forEach((tab) => {
     tab.classList.add("active");
     state.authMode = tab.dataset.mode;
     el.displayNameField.classList.toggle("hidden", state.authMode !== "register");
-    el.authSubmitBtn.textContent = state.authMode === "register" ? "צור חשבון והיכנס" : "כניסה למערכת";
+    document.getElementById("recoveryField").classList.toggle("hidden", state.authMode === "login");
+    document.getElementById("recoveryLabel").textContent =
+      state.authMode === "reset" ? "מילת השחזור שלך (חובה)" : "מילת שחזור (אופציונלי — למקרה שתשכח סיסמה)";
+    document.getElementById("passwordLabel").textContent =
+      state.authMode === "reset" ? "סיסמה חדשה" : "סיסמה";
+    el.authSubmitBtn.textContent =
+      state.authMode === "register"
+        ? "צור חשבון והיכנס"
+        : state.authMode === "reset"
+        ? "אפס סיסמה והיכנס"
+        : "כניסה למערכת";
     el.authError.classList.add("hidden");
   });
 });
@@ -450,22 +487,41 @@ document.querySelectorAll(".auth-tab").forEach((tab) => {
 el.authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   el.authError.classList.add("hidden");
-  const endpoint = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+  const recoveryWord = document.getElementById("authRecoveryWord").value.trim();
+  let endpoint = "/api/auth/login";
+  let payload = {
+    username: el.authUsername.value.trim(),
+    password: el.authPassword.value,
+    remember: el.authRemember.checked,
+  };
+  if (state.authMode === "register") {
+    endpoint = "/api/auth/register";
+    payload.display_name = el.authDisplayName.value.trim();
+    payload.recovery_word = recoveryWord;
+  } else if (state.authMode === "reset") {
+    endpoint = "/api/auth/reset-password";
+    payload = {
+      username: el.authUsername.value.trim(),
+      recovery_word: recoveryWord,
+      new_password: el.authPassword.value,
+      remember: el.authRemember.checked,
+    };
+  }
   const resp = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username: el.authUsername.value.trim(),
-      password: el.authPassword.value,
-      display_name: el.authDisplayName.value.trim(),
-      remember: el.authRemember.checked,
-    }),
+    body: JSON.stringify(payload),
   });
   const data = await resp.json();
   if (!resp.ok) {
     el.authError.textContent = data.detail || "שגיאת התחברות";
     el.authError.classList.remove("hidden");
     return;
+  }
+  if (data.token && el.authRemember.checked) {
+    localStorage.setItem("jarvis_auth_token", data.token);
+  } else {
+    localStorage.removeItem("jarvis_auth_token");
   }
   el.authForm.reset();
   enterApp(data);
@@ -965,8 +1021,27 @@ document.getElementById("clearMemoryBtn").addEventListener("click", async () => 
   showToast("הזיכרון האישי נוקה.");
 });
 
+document.getElementById("changePasswordBtn").addEventListener("click", async () => {
+  const current_password = document.getElementById("changeCurrPw").value;
+  const new_password = document.getElementById("changeNewPw").value;
+  const recovery_word = document.getElementById("changeRecoveryWord").value.trim();
+  if (!current_password || !new_password) return showToast("הזן סיסמה נוכחית וסיסמה חדשה");
+  const resp = await fetch("/api/auth/change-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password, new_password, recovery_word: recovery_word || null }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) return showToast(`❌ ${data.detail || "שגיאה בעדכון סיסמה"}`);
+  document.getElementById("changeCurrPw").value = "";
+  document.getElementById("changeNewPw").value = "";
+  document.getElementById("changeRecoveryWord").value = "";
+  showToast("✅ הסיסמה עודכנה בהצלחה!");
+});
+
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" });
+  localStorage.removeItem("jarvis_auth_token");
   personalModal.classList.add("hidden");
   state.user = null;
   state.sessionId = null;

@@ -16,7 +16,6 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
 
 
 def _secret_key() -> bytes:
-    # Stable secret derived from AUTH_SECRET or GEMINI_API_KEY so cookies survive server restarts
     raw = get_env("AUTH_SECRET") or get_env("GEMINI_API_KEY") or "jarvis-local-dev-secret-change-me"
     return hashlib.sha256(raw.encode("utf-8")).digest()
 
@@ -49,9 +48,13 @@ def verify_session_token(token: str) -> Optional[dict]:
         return None
 
 
-def set_auth_cookie(response: Response, user_id: int, username: str, remember: bool = True) -> None:
+def set_auth_cookie(request: Request, response: Response, user_id: int, username: str, remember: bool = True) -> str:
     token = create_session_token(user_id, username)
-    is_https = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL") or os.getenv("FLY_APP_NAME"))
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        or bool(os.getenv("RENDER_EXTERNAL_URL"))
+    )
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
@@ -61,6 +64,7 @@ def set_auth_cookie(response: Response, user_id: int, username: str, remember: b
         secure=is_https,
         path="/",
     )
+    return token
 
 
 def clear_auth_cookie(response: Response) -> None:
@@ -68,7 +72,13 @@ def clear_auth_cookie(response: Response) -> None:
 
 
 def get_current_user(request: Request) -> Optional[dict]:
+    # 1. Check HttpOnly cookie
     token = request.cookies.get(COOKIE_NAME)
+    # 2. Fallback to Authorization: Bearer <token> (for mobile webviews / strict cookie browsers)
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
     if not token:
         return None
     data = verify_session_token(token)
