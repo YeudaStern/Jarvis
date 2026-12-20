@@ -148,7 +148,7 @@ def init_db() -> None:
 
         # Safe migrations for pre-existing databases
         _ensure_column(conn, "users", "recovery_hash", "TEXT NOT NULL DEFAULT ''")
-        _ensure_column(conn, "user_settings", "avatar_hero", "TEXT NOT NULL DEFAULT 'stark'")
+        _ensure_column(conn, "user_settings", "avatar_hero", "TEXT NOT NULL DEFAULT 'jarvis'")
         _ensure_column(conn, "sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
         _ensure_column(conn, "facts", "category", "TEXT NOT NULL DEFAULT 'general'")
         _ensure_column(conn, "facts", "user_id", "INTEGER NOT NULL DEFAULT 1")

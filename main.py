@@ -121,7 +121,7 @@ def _safe_settings_payload(settings: dict) -> dict:
         "default_mode": settings.get("default_mode", "assistant"),
         "theme_mode": settings.get("theme_mode", "dark"),
         "accent_theme": settings.get("accent_theme", "ironman"),
-        "avatar_hero": settings.get("avatar_hero", "stark"),
+        "avatar_hero": settings.get("avatar_hero", "jarvis"),
         "daily_briefing_enabled": bool(settings.get("daily_briefing_enabled", 0)),
         "daily_briefing_hour": settings.get("daily_briefing_hour", "08:00"),
         "has_gemini_key": bool(settings.get("gemini_api_key")),

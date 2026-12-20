@@ -32,7 +32,7 @@ const state = {
   models: [],
   sessionId: null,
   mode: "assistant",
-  avatarHero: "stark",
+  avatarHero: "jarvis",
   authMode: "login",
   isStreaming: false,
   abortController: null,
@@ -70,9 +70,14 @@ const el = {
 
   sidebar: document.getElementById("sidebar"),
   sidebarBackdrop: document.getElementById("sidebarBackdrop"),
+  popoverBackdrop: document.getElementById("popoverBackdrop"),
   closeSidebarBtn: document.getElementById("closeSidebarBtn"),
   topHelmetBtn: document.getElementById("topHelmetBtn"),
   topHelmetStage: document.getElementById("topHelmetStage"),
+  centerAvatarImg: document.getElementById("centerAvatarImg"),
+  centerAvatarName: document.getElementById("centerAvatarName"),
+  centerThinkingBadge: document.getElementById("centerThinkingBadge"),
+  sidebarAvatarImg: document.getElementById("sidebarAvatarImg"),
   helmetPopover: document.getElementById("helmetPopover"),
   agentNameTitle: document.getElementById("agentNameTitle"),
   welcomeAgentName: document.getElementById("welcomeAgentName"),
@@ -138,17 +143,24 @@ function scrollToBottom() {
   el.messagesViewport.scrollTop = el.messagesViewport.scrollHeight;
 }
 
-// --- Living Iron Man Mark 85 Helmet & Mobile Drawer + Edge Swipe ---
+// --- Always-Visible Center 3D Avatar Medallion & Click-Shielded Popovers ---
 
 function renderTopHelmet() {
-  if (el.topHelmetStage && window.renderAnimatedHelmet) {
-    el.topHelmetStage.innerHTML = window.renderAnimatedHelmet(state.avatarHero || "stark");
+  const info = window.getAvatarInfo ? window.getAvatarInfo(state.avatarHero || "jarvis") : { name: "Jarvis", img: "/static/avatars/jarvis.jpg" };
+  if (el.centerAvatarImg) el.centerAvatarImg.src = info.img;
+  if (el.sidebarAvatarImg) el.sidebarAvatarImg.src = info.img;
+  if (el.centerAvatarName) {
+    const label = state.avatarHero === "jarvis" ? (state.settings?.agent_name || "Jarvis") : info.name;
+    el.centerAvatarName.textContent = label;
   }
 }
 
-function setHelmetThinking(active) {
-  if (!el.topHelmetStage) return;
-  el.topHelmetStage.classList.toggle("is-thinking", Boolean(active));
+function setHelmetThinking(active, statusText = "חושב...") {
+  if (el.topHelmetStage) el.topHelmetStage.classList.toggle("is-thinking", Boolean(active));
+  if (el.centerThinkingBadge) {
+    el.centerThinkingBadge.classList.toggle("hidden", !active);
+    if (active && statusText) el.centerThinkingBadge.textContent = statusText;
+  }
 }
 
 function openSidebar() {
@@ -163,7 +175,11 @@ function closeSidebar() {
 }
 
 el.closeSidebarBtn.addEventListener("click", closeSidebar);
-el.sidebarBackdrop.addEventListener("click", closeSidebar);
+el.sidebarBackdrop.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeSidebar();
+});
 
 // Edge Swipe Gesture to Open/Close Sidebar Drawer
 let edgeStartX = 0;
@@ -195,19 +211,38 @@ document.addEventListener("touchend", (e) => {
   }
 }, { passive: true });
 
-// --- Custom Animated Liquid-Glass Popovers ---
+// --- Custom Animated Liquid-Glass Popovers (With Full Click-Shield Backdrop!) ---
 
 function closeAllPopovers() {
   el.helmetPopover.classList.add("hidden");
   el.modelPopover.classList.add("hidden");
   el.thinkingPopover.classList.add("hidden");
+  el.popoverBackdrop.classList.add("hidden");
 }
+
+function openPopover(popEl) {
+  const wasHidden = popEl.classList.contains("hidden");
+  closeAllPopovers();
+  if (wasHidden) {
+    popEl.classList.remove("hidden");
+    el.popoverBackdrop.classList.remove("hidden");
+  }
+}
+
+el.popoverBackdrop.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeAllPopovers();
+});
+el.popoverBackdrop.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeAllPopovers();
+});
 
 el.topHelmetBtn.addEventListener("click", (e) => {
   e.stopPropagation();
-  const isHidden = el.helmetPopover.classList.contains("hidden");
-  closeAllPopovers();
-  if (isHidden) el.helmetPopover.classList.remove("hidden");
+  openPopover(el.helmetPopover);
 });
 
 document.getElementById("helmetNewChatBtn").addEventListener("click", () => { closeAllPopovers(); createNewSession(); });
@@ -217,20 +252,12 @@ document.getElementById("helmetSettingsBtn").addEventListener("click", () => { c
 
 el.modelTriggerBtn.addEventListener("click", (e) => {
   e.stopPropagation();
-  const isHidden = el.modelPopover.classList.contains("hidden");
-  closeAllPopovers();
-  if (isHidden) el.modelPopover.classList.remove("hidden");
+  openPopover(el.modelPopover);
 });
 
 el.thinkingTriggerBtn.addEventListener("click", (e) => {
   e.stopPropagation();
-  const isHidden = el.thinkingPopover.classList.contains("hidden");
-  closeAllPopovers();
-  if (isHidden) el.thinkingPopover.classList.remove("hidden");
-});
-
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".popover-anchor")) closeAllPopovers();
+  openPopover(el.thinkingPopover);
 });
 
 function renderModelPopover() {
@@ -429,11 +456,12 @@ function toolLabel(name, args) {
 }
 
 function createThinkingWidget(initialThinkingText = "", isLive = true) {
+  const info = window.getAvatarInfo ? window.getAvatarInfo(state.avatarHero || "jarvis") : { img: "/static/avatars/jarvis.jpg" };
   const bar = document.createElement("div");
   bar.className = `jarvis-thinking-bar ${isLive ? "is-thinking" : ""}`;
   bar.innerHTML = `
     <div class="helmet-loader-wrap ${isLive ? "is-thinking" : ""}">
-      <img src="/static/jarvis-helmet.svg" alt="Jarvis" class="helmet-loader-img" />
+      <img src="${info.img}" alt="Jarvis" class="helmet-loader-img" />
     </div>
     <div class="thinking-meta">
       <div class="thinking-header-row">
@@ -467,7 +495,7 @@ function applyTheme(themeMode, accentTheme) {
 function applyUserSettings(settings, user) {
   state.settings = settings;
   state.user = user;
-  state.avatarHero = settings.avatar_hero || "stark";
+  state.avatarHero = settings.avatar_hero || "jarvis";
   renderTopHelmet();
 
   const aName = settings.agent_name || "Jarvis";
@@ -1172,7 +1200,7 @@ el.quickImgBtn.addEventListener("click", () => {
 const personalModal = document.getElementById("personalModal");
 let chosenTheme = "dark";
 let chosenAccent = "ironman";
-let chosenAvatar = "stark";
+let chosenAvatar = "jarvis";
 
 function renderAvatarPicker() {
   const grid = document.getElementById("avatarPickerGrid");
@@ -1183,7 +1211,7 @@ function renderAvatarPicker() {
     btn.type = "button";
     btn.className = `avatar-card ${id === chosenAvatar ? "active" : ""}`;
     btn.innerHTML = `
-      <svg viewBox="30 30 60 68" xmlns="http://www.w3.org/2000/svg">${hero.svg}</svg>
+      <img src="${hero.img}" alt="${hero.name}" />
       <strong>${hero.name}</strong>
       <span>${hero.badge}</span>
     `;
@@ -1443,6 +1471,24 @@ document.querySelectorAll(".starter-card").forEach((c) => {
     el.messageInput.dispatchEvent(new Event("input"));
     el.messageInput.focus();
     el.messageInput.setSelectionRange(el.messageInput.value.length, el.messageInput.value.length);
+  });
+});
+
+// Absorb backdrop clicks on ALL modals so nothing underneath ever gets accidentally clicked!
+document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+  bd.addEventListener("pointerdown", (e) => {
+    if (e.target === bd) {
+      e.preventDefault();
+      e.stopPropagation();
+      bd.classList.add("hidden");
+    }
+  });
+  bd.addEventListener("click", (e) => {
+    if (e.target === bd) {
+      e.preventDefault();
+      e.stopPropagation();
+      bd.classList.add("hidden");
+    }
   });
 });
 
