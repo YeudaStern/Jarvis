@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova · Personal AI Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-orb">✦</div>
+          <div>
+            <h1 id="agentNameTitle">Nova</h1>
+            <span class="brand-sub">Personal AI Agent</span>
+          </div>
+        </div>
+        <button class="btn-new-chat" id="newChatBtn" title="שיחה חדשה">+ שיחה</button>
+      </div>
+
+      <nav class="sidebar-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="chats">שיחות</button>
+        <button class="tab-btn" data-tab="memory">זיכרון <span class="badge" id="memoryCount">0</span></button>
+        <button class="tab-btn" data-tab="tasks">משימות <span class="badge" id="tasksCount">0</span></button>
+        <button class="tab-btn" data-tab="notes">פתקים <span class="badge" id="notesCount">0</span></button>
+      </nav>
+
+      <!-- Chats Panel -->
+      <div class="sidebar-panel active" id="panel-chats">
+        <div class="list-container" id="sessionsList"></div>
+      </div>
+
+      <!-- Memory Panel -->
+      <div class="sidebar-panel" id="panel-memory">
+        <form class="quick-add" id="addFactForm">
+          <input type="text" id="factKey" placeholder="מפתח (למשל: name, goal)" required />
+          <input type="text" id="factValue" placeholder="ערך לזכור..." required />
+          <div class="quick-add-row">
+            <select id="factCategory">
+              <option value="profile">פרופיל</option>
+              <option value="preference">העדפה</option>
+              <option value="work">עבודה / לימודים</option>
+              <option value="goal">מטרה</option>
+              <option value="general" selected>כללי</option>
+            </select>
+            <button type="submit">שמור</button>
+          </div>
+        </form>
+        <div class="list-container" id="memoryList"></div>
+      </div>
+
+      <!-- Tasks Panel -->
+      <div class="sidebar-panel" id="panel-tasks">
+        <form class="quick-add" id="addTaskForm">
+          <input type="text" id="taskTitle" placeholder="משימה חדשה..." required />
+          <div class="quick-add-row">
+            <select id="taskPriority">
+              <option value="high">דחוף</option>
+              <option value="medium" selected>רגיל</option>
+              <option value="low">נמוך</option>
+            </select>
+            <input type="text" id="taskDue" placeholder="תאריך יעד (אופציונלי)" />
+            <button type="submit">הוסף</button>
+          </div>
+        </form>
+        <div class="list-container" id="tasksList"></div>
+      </div>
+
+      <!-- Notes Panel -->
+      <div class="sidebar-panel" id="panel-notes">
+        <form class="quick-add" id="addNoteForm">
+          <input type="text" id="noteTitle" placeholder="כותרת פתק..." required />
+          <textarea id="noteContent" rows="2" placeholder="תוכן הפתק..." required></textarea>
+          <button type="submit">שמור פתק</button>
+        </form>
+        <div class="list-container" id="notesList"></div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="toggleSidebarBtn" title="תפריט">☰</button>
+        <div class="controls-group">
+          <select id="modelSelect" class="pill-select" title="מודל"></select>
+          <select id="thinkingSelect" class="pill-select" title="עומק חשיבה">
+            <option value="minimal">חשיבה: מהירה</option>
+            <option value="low" selected>חשיבה: מאוזנת</option>
+            <option value="medium">חשיבה: עמוקה</option>
+            <option value="high">חשיבה: מקסימלית</option>
+          </select>
+          <label class="toggle-pill" title="חיפוש חי באינטרנט וקריאת קישורים">
+            <input type="checkbox" id="webSearchToggle" checked />
+            <span>🌐 חיפוש ברשת</span>
+          </label>
+          <label class="toggle-pill" title="הרצת קוד Python בענן">
+            <input type="checkbox" id="codeExecToggle" />
+            <span>🐍 הרצת קוד</span>
+          </label>
+          <button class="channels-btn" id="openChannelsBtn" type="button" title="חיבורי טלגרם ווואטסאפ">
+            📡 חיבורים <span class="status-dot" id="channelsDot"></span>
+          </button>
+        </div>
+      </header>
+
+      <section class="messages-viewport" id="messagesViewport">
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-orb">✦</div>
+          <h2>היי, אני <span id="welcomeAgentName">Nova</span></h2>
+          <p>הסוכן האישי שלך. אני זוכר מה חשוב לך, מנהל משימות ופתקים, מחפש מידע עדכני ברשת ועוזר לך לבצע דברים באמת.</p>
+          <div class="starter-grid">
+            <button class="starter-card" data-prompt="בוא נכיר! תשאל אותי 3 שאלות קצרות עליי ושמור את התשובות בזיכרון האישי שלך.">
+              <strong>🧠 הכרות וזיכרון אישי</strong>
+              <span>למד את Nova מי אתה ומה המטרות שלך</span>
+            </button>
+            <button class="starter-card" data-prompt="חפש באינטרנט מה החדשות הכי מעניינות בעולם ה-AI השבוע וסכם לי ב-5 נקודות חדות.">
+              <strong>🌐 חיפוש חי ברשת</strong>
+              <span>מידע עדכני בזמן אמת מגוגל</span>
+            </button>
+            <button class="starter-card" data-prompt="תעזור לי לארגן את המשימות שלי לשבוע הקרוב ותוסיף אותן לרשימת המשימות.">
+              <strong>✅ ניהול משימות ותזכורות</strong>
+              <span>ארגון חכם ישירות לסיידבר שלך</span>
+            </button>
+            <button class="starter-card" data-prompt="כתוב לי קובץ Python נקי ב-workspace שמנתח נתונים ושמור אותו בשם analyzer.py">
+              <strong>💻 כתיבת קוד וקבצים</strong>
+              <span>יצירת קבצים, פתקים ופתרון בעיות</span>
+            </button>
+          </div>
+        </div>
+        <div class="messages-list" id="messagesList"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <div class="attachment-preview hidden" id="attachmentPreview">
+          <span id="attachmentName"></span>
+          <button id="removeAttachmentBtn" type="button">✕</button>
+        </div>
+        <form class="composer" id="chatForm">
+          <label class="icon-btn attach-btn" title="צרף תמונה או קובץ">
+            📎
+            <input type="file" id="fileInput" hidden accept="image/*,.txt,.md,.py,.js,.ts,.json,.csv,.html,.css" />
+          </label>
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="שאל כל דבר, בקש לזכור משהו, או זרוק קישור..."
+            autocomplete="off"
+          ></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" title="שלח">↑</button>
+        </form>
+        <div class="composer-hint">Enter לשליחה · Shift+Enter לשורה חדשה · מופעל ע״י Gemini 4</div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Channels & Integrations Modal -->
+  <div class="modal-backdrop hidden" id="channelsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📡 חיבורים וערוצי תקשורת</h3>
+        <button class="icon-btn" id="closeChannelsBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Telegram -->
+        <div class="channel-box">
+          <div class="channel-head">
+            <strong>✈️ טלגרם (Telegram Bot)</strong>
+            <span class="ch-badge" id="tgStatusBadge">לא מחובר</span>
+          </div>
+          <p class="ch-desc">עובד מיידית מהמחשב בלי שרת חיצוני! פתח את <code>@BotFather</code> בטלגרם, שלח <code>/newbot</code>, והדבק כאן את הטוקן:</p>
+          <form id="tgConfigForm" class="ch-form">
+            <input type="password" id="tgTokenInput" placeholder="Bot Token (למשל: 123456:ABC-DEF...)" />
+            <input type="text" id="tgAllowedInput" placeholder="מזהי משתמש מורשים (אופציונלי, מופרד בפסיק)" />
+            <button type="submit">חבר טלגרם עכשיו</button>
+          </form>
+        </div>
+
+        <!-- WhatsApp -->
+        <div class="channel-box">
+          <div class="channel-head">
+            <strong>💬 וואטסאפ (Twilio Sandbox / Meta Cloud API)</strong>
+            <span class="ch-badge" id="waStatusBadge">לא מוגדר</span>
+          </div>
+          <p class="ch-desc">
+            השרת כבר מוכן עם שני Webhooks:<br />
+            • Twilio Sandbox: <code>/webhook/whatsapp/twilio</code><br />
+            • Meta Cloud API: <code>/webhook/whatsapp</code>
+          </p>
+          <form id="waConfigForm" class="ch-form">
+            <input type="text" id="waTwilioSid" placeholder="Twilio Account SID (אופציונלי)" />
+            <input type="password" id="waTwilioToken" placeholder="Twilio Auth Token (אופציונלי)" />
+            <input type="password" id="waMetaToken" placeholder="Meta WhatsApp Access Token (אופציונלי)" />
+            <input type="text" id="waMetaPhoneId" placeholder="Meta Phone Number ID (אופציונלי)" />
+            <input type="text" id="waAllowedNums" placeholder="מספרים מורשים (אופציונלי, למשל 972501234567)" />
+            <button type="submit">שמור הגדרות וואטסאפ</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Alerts -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
