@@ -85,19 +85,22 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 16px;
 }
 
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 410px;
+  margin: auto;
   background: var(--surface);
   backdrop-filter: blur(22px);
   border: 1px solid var(--border-strong);
-  border-radius: 24px;
-  padding: 32px 28px;
+  border-radius: 22px;
+  padding: 22px 24px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
   animation: scaleIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: center;
@@ -109,17 +112,17 @@ html, body {
 }
 
 .auth-logo {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 14px;
-  border-radius: 20px;
-  box-shadow: 0 0 36px var(--accent-glow);
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  box-shadow: 0 0 32px var(--accent-glow);
   animation: heroFloat 3.4s ease-in-out infinite;
 }
-.auth-logo img { width: 100%; height: 100%; border-radius: 20px; }
+.auth-logo img { width: 100%; height: 100%; border-radius: 16px; }
 
-.auth-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
-.auth-subtitle { font-size: 13.5px; color: var(--text-muted); margin: 6px 0 20px; }
+.auth-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+.auth-subtitle { font-size: 12.5px; color: var(--text-muted); margin: 4px 0 14px; }
 
 .auth-tabs {
   display: grid;
@@ -127,14 +130,14 @@ html, body {
   background: var(--surface-2);
   padding: 4px;
   border-radius: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .auth-tab {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  padding: 9px;
+  padding: 8px;
   border-radius: 9px;
   font-family: inherit;
   font-weight: 600;
@@ -148,15 +151,15 @@ html, body {
   box-shadow: 0 4px 14px var(--accent-glow);
 }
 
-.auth-form { text-align: right; display: flex; flex-direction: column; gap: 12px; }
-.field { display: flex; flex-direction: column; gap: 5px; }
-.field label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; }
+.auth-form { text-align: right; display: flex; flex-direction: column; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; }
 .field input, .field select, .field textarea {
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 10px 12px;
+  border-radius: 10px;
+  padding: 9px 12px;
   font-family: inherit;
   font-size: 14px;
   outline: none;
@@ -235,6 +238,7 @@ html, body {
   z-index: 2;
   display: flex;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
 }
 
