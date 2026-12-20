@@ -2,28 +2,134 @@
 <html lang="he" dir="rtl" data-theme="dark" data-accent="ironman">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Jarvis · Personal AI OS</title>
-  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/static/jarvis-helmet.svg" />
+  <link rel="apple-touch-icon" href="/static/jarvis-helmet.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <!-- Animated Ambient Background -->
+  <!-- 3D Glossy SVG Icon Sprite -->
+  <svg width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#7dd3fc"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#2563eb"/>
+      </linearGradient>
+      <linearGradient id="g-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#e879f9"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#6366f1"/>
+      </linearGradient>
+      <linearGradient id="g-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6ee7b7"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#0d9488"/>
+      </linearGradient>
+      <linearGradient id="g-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/>
+      </linearGradient>
+      <linearGradient id="g-rose" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fda4af"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#be123c"/>
+      </linearGradient>
+      <linearGradient id="g-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+
+      <symbol id="ico-chat" viewBox="0 0 24 24">
+        <rect x="2.5" y="3.5" width="19" height="14.5" rx="5.5" fill="url(#g-cyan)"/>
+        <path d="M8 18l-2.5 3.5L11.5 18H8z" fill="#2563eb"/>
+        <rect x="4" y="4.5" width="16" height="5" rx="2.5" fill="url(#g-gloss)"/>
+        <circle cx="8.5" cy="11" r="1.3" fill="#fff"/><circle cx="12" cy="11" r="1.3" fill="#fff"/><circle cx="15.5" cy="11" r="1.3" fill="#fff"/>
+      </symbol>
+
+      <symbol id="ico-brain" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" fill="url(#g-purple)"/>
+        <ellipse cx="12" cy="7.5" rx="6.5" ry="3.2" fill="url(#g-gloss)"/>
+        <path d="M9 9.5c-1.5 0-2.5 1.1-2.5 2.5S7.5 14.5 9 14.5M15 9.5c1.5 0 2.5 1.1 2.5 2.5s-1 2.5-2.5 2.5M12 7.5v9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      </symbol>
+
+      <symbol id="ico-tasks" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="6" fill="url(#g-emerald)"/>
+        <rect x="4.5" y="4" width="15" height="6" rx="3" fill="url(#g-gloss)"/>
+        <path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+
+      <symbol id="ico-notes" viewBox="0 0 24 24">
+        <rect x="4" y="2.5" width="16" height="19" rx="4.5" fill="url(#g-amber)"/>
+        <rect x="5.5" y="3.5" width="13" height="5.5" rx="2.5" fill="url(#g-gloss)"/>
+        <path d="M8 10h8M8 13.5h8M8 17h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+
+      <symbol id="ico-studio" viewBox="0 0 24 24">
+        <rect x="2.5" y="3.5" width="19" height="17" rx="5" fill="url(#g-rose)"/>
+        <rect x="4" y="4.5" width="16" height="5.5" rx="2.5" fill="url(#g-gloss)"/>
+        <path d="M8.5 14.5L11 10l2.5 3.5L15 12l2 3.5H7l1.5-1z" fill="#fff"/>
+        <circle cx="9" cy="8.8" r="1.2" fill="#fde047"/>
+      </symbol>
+
+      <symbol id="ico-web" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" fill="url(#g-cyan)"/>
+        <ellipse cx="12" cy="7.5" rx="6" ry="3" fill="url(#g-gloss)"/>
+        <ellipse cx="12" cy="12" rx="4" ry="9" stroke="#fff" stroke-width="1.4" fill="none"/>
+        <path d="M3 12h18" stroke="#fff" stroke-width="1.4"/>
+      </symbol>
+
+      <symbol id="ico-spark" viewBox="0 0 24 24">
+        <path d="M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z" fill="url(#g-purple)"/>
+        <path d="M12 4.5l1.6 4.3L18 10.5l-4.4 1.2L12 16l-1.6-4.3L6 10.5l4.4-1.7L12 4.5z" fill="url(#g-gloss)"/>
+      </symbol>
+
+      <symbol id="ico-channels" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" fill="url(#g-cyan)"/>
+        <ellipse cx="12" cy="7.2" rx="6" ry="2.8" fill="url(#g-gloss)"/>
+        <path d="M7.5 12.5l9-4-2.8 9-2.4-3-3.8-2z" fill="#fff"/>
+      </symbol>
+
+      <symbol id="ico-mic" viewBox="0 0 24 24">
+        <rect x="8.5" y="3" width="7" height="11" rx="3.5" fill="url(#g-rose)"/>
+        <rect x="9.5" y="4" width="5" height="4" rx="2" fill="url(#g-gloss)"/>
+        <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      </symbol>
+
+      <symbol id="ico-attach" viewBox="0 0 24 24">
+        <path d="M21 11.5l-8.5 8.5a5 5 0 01-7.1-7.1l9.2-9.2a3.3 3.3 0 014.7 4.7l-9.2 9.2a1.7 1.7 0 01-2.4-2.4l8.5-8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+      </symbol>
+
+      <symbol id="ico-image" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="4.5" fill="url(#g-purple)"/>
+        <rect x="4.5" y="5" width="15" height="5" rx="2" fill="url(#g-gloss)"/>
+        <circle cx="9" cy="9.5" r="1.6" fill="#fde047"/>
+        <path d="M5.5 17l4.2-4.5 3.1 3 2.5-2.6L18.5 17H5.5z" fill="#fff"/>
+      </symbol>
+
+      <symbol id="ico-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="5" fill="url(#g-amber)"/>
+        <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <symbol id="ico-moon" viewBox="0 0 24 24">
+        <path d="M20.5 14.5A8.5 8.5 0 119.5 3.5a7 7 0 0011 11z" fill="url(#g-purple)"/>
+      </symbol>
+
+      <symbol id="ico-send" viewBox="0 0 24 24">
+        <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Animated Liquid Mesh Background -->
   <div class="ambient-bg">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
   </div>
 
-  <!-- Auth Overlay (Login / Sign Up) -->
+  <!-- Auth Overlay -->
   <section class="auth-screen hidden" id="authScreen">
-    <div class="auth-card">
+    <div class="auth-card glass-surface">
       <div class="auth-logo">
-        <img src="/static/favicon.svg" alt="Jarvis Helmet" />
+        <img src="/static/jarvis-helmet.svg" alt="Jarvis 3D Helmet" />
       </div>
       <h1 class="auth-title">Jarvis AI</h1>
       <p class="auth-subtitle">הסוכן האישי שלך — זיכרון, יצירה, קוד, אתרים ותזכורות</p>
@@ -56,29 +162,49 @@
     </div>
   </section>
 
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
   <!-- Main App Shell -->
   <div class="app-shell hidden" id="appShell">
     <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar glass-surface" id="sidebar">
       <div class="sidebar-header">
         <div class="brand">
-          <div class="brand-orb helmet-badge">
-            <img src="/static/favicon.svg" alt="Agent Helmet" class="helmet-img" />
+          <div class="helmet-badge">
+            <img src="/static/jarvis-helmet.svg" alt="Jarvis Helmet" class="helmet-img" />
           </div>
           <div>
             <h1 id="agentNameTitle">Jarvis</h1>
             <span class="brand-sub" id="userGreeting">Personal AI OS</span>
           </div>
         </div>
-        <button class="btn-new-chat" id="newChatBtn" title="שיחה חדשה">+ שיחה</button>
+        <div class="sidebar-header-actions">
+          <button class="btn-new-chat" id="newChatBtn" title="שיחה חדשה">+ שיחה</button>
+          <button class="icon-btn mobile-only close-sidebar-btn" id="closeSidebarBtn" type="button" title="סגור תפריט">✕</button>
+        </div>
       </div>
 
       <nav class="sidebar-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="chats" title="שיחות">💬</button>
-        <button class="tab-btn" data-tab="memory" title="זיכרון">🧠 <span class="badge" id="memoryCount">0</span></button>
-        <button class="tab-btn" data-tab="tasks" title="משימות ותזכורות">✅ <span class="badge" id="tasksCount">0</span></button>
-        <button class="tab-btn" data-tab="notes" title="פתקים">📝 <span class="badge" id="notesCount">0</span></button>
-        <button class="tab-btn" data-tab="sites" title="האתרים שלי">🎨 <span class="badge" id="sitesCount">0</span></button>
+        <button class="tab-btn active" data-tab="chats" title="שיחות">
+          <svg class="ico3d"><use href="#ico-chat"/></svg>
+        </button>
+        <button class="tab-btn" data-tab="memory" title="זיכרון">
+          <svg class="ico3d"><use href="#ico-brain"/></svg>
+          <span class="badge" id="memoryCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tasks" title="משימות ותזכורות">
+          <svg class="ico3d"><use href="#ico-tasks"/></svg>
+          <span class="badge" id="tasksCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="notes" title="פתקים">
+          <svg class="ico3d"><use href="#ico-notes"/></svg>
+          <span class="badge" id="notesCount">0</span>
+        </button>
+        <button class="tab-btn" data-tab="sites" title="האתרים שלי">
+          <svg class="ico3d"><use href="#ico-studio"/></svg>
+          <span class="badge" id="sitesCount">0</span>
+        </button>
       </nav>
 
       <!-- Chats Panel -->
@@ -105,7 +231,7 @@
         <div class="list-container" id="memoryList"></div>
       </div>
 
-      <!-- Tasks & Reminders Panel -->
+      <!-- Tasks Panel -->
       <div class="sidebar-panel" id="panel-tasks">
         <form class="quick-add" id="addTaskForm">
           <input type="text" id="taskTitle" placeholder="משימה חדשה..." required />
@@ -132,82 +258,127 @@
         <div class="list-container" id="notesList"></div>
       </div>
 
-      <!-- My Websites Studio Panel -->
+      <!-- Sites Studio Panel -->
       <div class="sidebar-panel" id="panel-sites">
         <div class="studio-hint">אתרים מעוצבים שהסוכן בנה עבורך — לחץ לתצוגה חיה</div>
         <div class="list-container" id="sitesList"></div>
       </div>
 
-      <!-- Sidebar Footer: User Account Pill -->
+      <!-- Sidebar Footer -->
       <div class="sidebar-footer">
-        <button class="user-profile-btn" id="openPersonalAreaBtn" type="button">
+        <button class="user-profile-btn glass-chip" id="openPersonalAreaBtn" type="button">
           <span class="user-avatar" id="userAvatarLetter">Y</span>
           <div class="user-meta">
             <strong id="sidebarUserName">משתמש</strong>
-            <span>אזור אישי והגדרות ⚙</span>
+            <span>אזור אישי · מפתחות API · עיצוב</span>
           </div>
+          <span class="gear-icon">⚙</span>
         </button>
       </div>
     </aside>
 
     <!-- Main Chat Area -->
     <main class="main-area">
-      <header class="topbar">
-        <div class="topbar-right">
-          <button class="icon-btn mobile-only" id="toggleSidebarBtn" title="תפריט">☰</button>
-          <div class="mode-pills" id="modePills">
-            <button class="mode-pill active" data-mode="assistant">✦ עוזר</button>
-            <button class="mode-pill" data-mode="coder">💻 קוד</button>
-            <button class="mode-pill" data-mode="designer">🎨 אתרים</button>
-            <button class="mode-pill" data-mode="research">🔬 מחקר</button>
-            <button class="mode-pill" data-mode="creative">✨ Muse</button>
+      <!-- Clean Single-Row Liquid Glass Topbar -->
+      <header class="topbar glass-surface">
+        <div class="topbar-group">
+          <button class="glass-icon-btn mobile-only" id="toggleSidebarBtn" type="button" title="תפריט">
+            <span class="burger-lines"><i></i><i></i><i></i></span>
+          </button>
+
+          <!-- Custom 3D Glass Model Selector -->
+          <div class="popover-anchor">
+            <button class="glass-selector-btn" id="modelTriggerBtn" type="button">
+              <span class="selector-dot" id="modelDot"></span>
+              <span class="selector-label" id="modelTriggerLabel">Gemini 4 Hydrogen</span>
+              <span class="chevron">▾</span>
+            </button>
+            <div class="glass-popover hidden" id="modelPopover">
+              <div class="popover-title">בחר מנוע AI</div>
+              <div class="popover-grid" id="modelOptionsList"></div>
+            </div>
+          </div>
+
+          <!-- Custom 3D Glass Thinking & Mode Selector -->
+          <div class="popover-anchor">
+            <button class="glass-selector-btn" id="thinkingTriggerBtn" type="button">
+              <svg class="ico3d-sm"><use href="#ico-spark"/></svg>
+              <span class="selector-label" id="thinkingTriggerLabel">מאוזן</span>
+              <span class="chevron">▾</span>
+            </button>
+            <div class="glass-popover hidden" id="thinkingPopover">
+              <div class="popover-title">עומק חשיבה</div>
+              <div class="popover-grid" id="thinkingOptionsList"></div>
+              <div class="popover-divider"></div>
+              <div class="popover-title">מצב עבודה (Mode)</div>
+              <div class="popover-modes" id="modeOptionsList"></div>
+            </div>
           </div>
         </div>
 
-        <div class="controls-group">
-          <select id="modelSelect" class="pill-select" title="מודל AI"></select>
-          <select id="thinkingSelect" class="pill-select" title="עומק חשיבה">
-            <option value="minimal">מהיר</option>
-            <option value="low" selected>מאוזן</option>
-            <option value="medium">עמוק</option>
-            <option value="high">מקסימלי</option>
-          </select>
-          <label class="toggle-pill" title="חיפוש חי באינטרנט">
+        <div class="topbar-group topbar-actions">
+          <label class="glass-toggle" title="חיפוש חי באינטרנט">
             <input type="checkbox" id="webSearchToggle" checked />
-            <span>🌐 רשת</span>
+            <svg class="ico3d-sm"><use href="#ico-web"/></svg>
+            <span class="desktop-only">רשת</span>
           </label>
-          <button class="icon-pill-btn" id="themeToggleBtn" type="button" title="מצב יום / לילה">☀️</button>
-          <button class="icon-pill-btn" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
-          <button class="icon-pill-btn" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
-          <button class="channels-btn" id="openChannelsBtn" type="button" title="טלגרם ווואטסאפ">
-            📡 <span class="status-dot" id="channelsDot"></span>
+          <button class="glass-icon-btn" id="themeToggleBtn" type="button" title="מצב יום / לילה">
+            <svg class="ico3d-sm" id="themeIconSvg"><use href="#ico-sun"/></svg>
+          </button>
+          <button class="glass-icon-btn desktop-only" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
+          <button class="glass-icon-btn desktop-only" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
+          <button class="glass-icon-btn" id="openChannelsBtn" type="button" title="טלגרם ווואטסאפ">
+            <svg class="ico3d-sm"><use href="#ico-channels"/></svg>
+            <span class="status-dot" id="channelsDot"></span>
           </button>
         </div>
       </header>
 
+      <!-- Hidden native selects kept in sync for state convenience -->
+      <select id="modelSelect" class="hidden"></select>
+      <select id="thinkingSelect" class="hidden">
+        <option value="minimal">minimal</option>
+        <option value="low" selected>low</option>
+        <option value="medium">medium</option>
+        <option value="high">high</option>
+      </select>
+
       <section class="messages-viewport" id="messagesViewport">
         <div class="welcome-screen" id="welcomeScreen">
-          <div class="welcome-orb helmet-hero">
-            <img src="/static/favicon.svg" alt="Agent Helmet" class="helmet-hero-img" />
+          <div class="helmet-hero">
+            <div class="hero-halo"></div>
+            <img src="/static/jarvis-helmet.svg" alt="Jarvis 3D Helmet" class="helmet-hero-img" />
           </div>
           <h2>היי <span id="welcomeUserName"></span>, אני <span id="welcomeAgentName">Jarvis</span></h2>
-          <p>הסוכן האישי החכם שלך — יוצר אתרים ותמונות, זוכר אותך, מנהל משימות ותזכורות, ומתחבר למודלים שלך.</p>
+          <p>הסוכן האישי שלך — יוצר אתרים מעוצבים ותמונות, זוכר משימות ותזכורות, מחפש ברשת ומתחבר למודלים שלך.</p>
           <div class="starter-grid">
-            <button class="starter-card" data-prompt="בנה לי אתר תדמית מודרני ומרהיב בעברית לסטודיו פיתוח AI עם אנימציות, עיצוב יוקרתי ותפריט ניווט.">
-              <strong>🎨 בנה לי אתר מעוצב חי</strong>
-              <span>HTML/CSS/JS מודרני עם קישור חי לשיתוף</span>
+            <button class="starter-card glass-card" data-prompt="בנה לי אתר תדמית מודרני ומרהיב בעברית לסטודיו פיתוח AI עם אנימציות, עיצוב זכוכית יוקרתי ותפריט ניווט.">
+              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-studio"/></svg></div>
+              <div>
+                <strong>בנה לי אתר מעוצב חי</strong>
+                <span>HTML/CSS/JS יוקרתי עם קישור חי לשיתוף</span>
+              </div>
             </button>
-            <button class="starter-card" data-prompt="צור לי תמונה קולנועית של עיר עתידנית זוהרת בלילה בסגנון סייברפאנק אולטרה-חד.">
-              <strong>🖼️ גנרט תמונה ב-AI</strong>
-              <span>יצירת תמונות ישירות בתוך הצ'אט</span>
+            <button class="starter-card glass-card" data-prompt="צור לי תמונה קולנועית של עיר עתידנית זוהרת בלילה בסגנון סייברפאנק אולטרה-חד.">
+              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-image"/></svg></div>
+              <div>
+                <strong>גנרט תמונה ב-AI</strong>
+                <span>יצירת תמונות ישירות בתוך הצ'אט</span>
+              </div>
             </button>
-            <button class="starter-card" data-prompt="תוסיף לי משימה לסיים את הפרויקט היום ותזכיר לי בעוד 30 דקות לבדוק התקדמות.">
-              <strong>⏰ משימות ותזכורות חכמות</strong>
-              <span>שמירה + שליחת התראות לטלגרם ולוואטסאפ</span>
+            <button class="starter-card glass-card" data-prompt="תוסיף לי משימה לסיים את הפרויקט היום ותזכיר לי בעוד 30 דקות לבדוק התקדמות.">
+              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-tasks"/></svg></div>
+              <div>
+                <strong>משימות ותזכורות חכמות</strong>
+                <span>שמירה + שליחת התראות לטלגרם ולוואטסאפ</span>
+              </div>
             </button>
-            <button class="starter-card" data-prompt="חפש באינטרנט מה הדברים הכי מעניינים שקרו השבוע בעולם ה-AI וסכם ב-5 נקודות חדות.">
-              <strong>🌐 חיפוש חי ברשת</strong>
-              <span>מידע עדכני בזמן אמת ומקורות</span>
+            <button class="starter-card glass-card" data-prompt="חפש באינטרנט מה הדברים הכי מעניינים שקרו השבוע בעולם ה-AI וסכם ב-5 נקודות חדות.">
+              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-web"/></svg></div>
+              <div>
+                <strong>חיפוש חי ברשת</strong>
+                <span>מידע עדכני בזמן אמת ומקורות</span>
+              </div>
             </button>
           </div>
         </div>
@@ -219,41 +390,46 @@
           <span id="attachmentName"></span>
           <button id="removeAttachmentBtn" type="button">✕</button>
         </div>
-        <form class="composer" id="chatForm">
+        <form class="composer glass-surface" id="chatForm">
           <label class="icon-btn" title="צרף תמונה או קובץ">
-            📎
+            <svg class="ico3d-sm"><use href="#ico-attach"/></svg>
             <input type="file" id="fileInput" hidden accept="image/*,.txt,.md,.py,.js,.ts,.json,.csv,.html,.css" />
           </label>
-          <button type="button" class="icon-btn" id="voiceBtn" title="דיבור קולי (מיקרופון)">🎙️</button>
-          <button type="button" class="icon-btn" id="quickImgBtn" title="צור תמונה">🖼️</button>
+          <button type="button" class="icon-btn" id="voiceBtn" title="דיבור קולי (מיקרופון)">
+            <svg class="ico3d-sm"><use href="#ico-mic"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="quickImgBtn" title="צור תמונה">
+            <svg class="ico3d-sm"><use href="#ico-image"/></svg>
+          </button>
           <textarea
             id="messageInput"
             rows="1"
-            placeholder="דבר איתי, בקש לבנות אתר, ליצור תמונה, לשמור משימה או תזכורת..."
+            placeholder="שאל הכל, בנה אתר, גנרט תמונה, או קבע תזכורת..."
             autocomplete="off"
           ></textarea>
-          <button type="submit" class="send-btn" id="sendBtn" title="שלח">↑</button>
+          <button type="submit" class="send-btn" id="sendBtn" title="שלח">
+            <svg class="ico3d-sm"><use href="#ico-send"/></svg>
+          </button>
         </form>
-        <div class="composer-hint">Enter לשליחה · Shift+Enter לשורה חדשה · Ctrl+K לפקודות מהירות</div>
+        <div class="composer-hint desktop-only">Enter לשליחה · Shift+Enter לשורה חדשה · Ctrl+K לפקודות מהירות</div>
       </footer>
     </main>
   </div>
 
-  <!-- Personal Area & Deep Settings Modal -->
+  <!-- Personal Area Modal -->
   <div class="modal-backdrop hidden" id="personalModal">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-lg glass-surface">
       <div class="modal-header">
         <h3>⚙️ אזור אישי והגדרות הסוכן</h3>
         <button class="icon-btn" id="closePersonalBtn" type="button">✕</button>
       </div>
       <div class="modal-subtabs">
-        <button class="subtab active" data-sub="identity">🤖 אישיות וזהות</button>
-        <button class="subtab" data-sub="apikeys">🔑 מפתחות API (BYOK)</button>
-        <button class="subtab" data-sub="appearance">🎨 עיצוב ותדרוך יומי</button>
-        <button class="subtab" data-sub="account">📊 סטטיסטיקות וחשבון</button>
+        <button class="subtab active" data-sub="identity">אישיות וזהות</button>
+        <button class="subtab" data-sub="apikeys">מפתחות API</button>
+        <button class="subtab" data-sub="appearance">עיצוב ותדרוך</button>
+        <button class="subtab" data-sub="account">חשבון ונתונים</button>
       </div>
       <form id="personalSettingsForm" class="modal-body">
-        <!-- Identity -->
         <div class="subpanel active" id="sub-identity">
           <div class="field">
             <label>שם הסוכן האישי שלך</label>
@@ -262,25 +438,24 @@
           <div class="field">
             <label>סגנון ואופי התשובות</label>
             <select id="setPersonality">
-              <option value="direct">⚡ חד, ישיר ופרקטי (ברירת מחדל)</option>
-              <option value="warm">💫 חם, אישי ותומך (בסגנון Dot)</option>
-              <option value="grok">🔥 שנון, חד ועוקצני (בסגנון Grok)</option>
-              <option value="muse">✨ יצירתי ומעורר השראה (בסגנון Meta Muse)</option>
+              <option value="direct">⚡ חד, ישיר ופרקטי</option>
+              <option value="warm">💫 חם, אישי ותומך (Dot)</option>
+              <option value="grok">🔥 שנון, חד ועוקצני (Grok)</option>
+              <option value="muse">✨ יצירתי ומעורר השראה (Meta Muse)</option>
               <option value="academic">📚 מעמיק, אנליטי ומסודר</option>
             </select>
           </div>
           <div class="field">
-            <label>הנחיות אישיות קבועות לסוכן (Custom Instructions)</label>
-            <textarea id="setCustomInstructions" rows="4" placeholder="למשל: תמיד תענה לי בקצרה, תן דוגמאות קוד ב-Python, תפנה אליי בשם הפרטי שלי..."></textarea>
+            <label>הנחיות אישיות קבועות (Custom Instructions)</label>
+            <textarea id="setCustomInstructions" rows="3" placeholder="תמיד תענה בקצרה, תן דוגמאות קוד, פנה אליי בשמי..."></textarea>
           </div>
         </div>
 
-        <!-- BYOK API Keys -->
         <div class="subpanel" id="sub-apikeys">
-          <p class="ch-desc">חבר מפתח API פרטי שלך (גוגל, אנתרופיק Claude, או OpenAI GPT) כדי להשתמש בחשבון המשולם שלך ובכל המודלים המתקדמים:</p>
+          <p class="ch-desc">חבר מפתח API פרטי שלך (Google, Anthropic Claude, או OpenAI) כדי להשתמש במודלים המשולמים שלך:</p>
           <div class="field">
             <label>Google Gemini API Key <span class="key-status" id="statusGeminiKey"></span></label>
-            <input type="password" id="setGeminiKey" placeholder="הדבק מפתח Gemini חדש (השאר ריק לשמירת הקיים)" />
+            <input type="password" id="setGeminiKey" placeholder="הדבק מפתח Gemini (השאר ריק לשמירת הקיים)" />
           </div>
           <div class="field">
             <label>Anthropic Claude API Key <span class="key-status" id="statusAnthropicKey"></span></label>
@@ -292,7 +467,6 @@
           </div>
         </div>
 
-        <!-- Appearance & Daily Briefing -->
         <div class="subpanel" id="sub-appearance">
           <div class="field">
             <label>מצב תצוגה</label>
@@ -306,31 +480,30 @@
             <div class="accent-grid">
               <button type="button" class="accent-swatch" data-accent-choice="ironman" style="--sw:#ef4444;--sw2:#f59e0b">Iron Man</button>
               <button type="button" class="accent-swatch" data-accent-choice="jarvis" style="--sw:#38bdf8;--sw2:#6366f1">Jarvis Cyan</button>
-              <button type="button" class="accent-swatch" data-accent-choice="cyber" style="--sw:#a855f7;--sw2:#ec4899">Cyber Purple</button>
+              <button type="button" class="accent-swatch" data-accent-choice="cyber" style="--sw:#a855f7;--sw2:#ec4899">Cyber Neon</button>
               <button type="button" class="accent-swatch" data-accent-choice="emerald" style="--sw:#10b981;--sw2:#06b6d4">Emerald</button>
-              <button type="button" class="accent-swatch" data-accent-choice="mono" style="--sw:#e2e8f0;--sw2:#94a3b8">Minimal</button>
+              <button type="button" class="accent-swatch" data-accent-choice="mono" style="--sw:#64748b;--sw2:#94a3b8">Minimal</button>
             </div>
           </div>
           <div class="field">
             <label class="remember-row">
               <input type="checkbox" id="setBriefingEnabled" />
-              <span>☀️ הפעל תדרוך בוקר אוטומטי (נשלח לטלגרם/וואטסאפ/ווב)</span>
+              <span>☀️ הפעל תדרוך בוקר אוטומטי</span>
             </label>
-            <input type="time" id="setBriefingHour" value="08:00" style="max-width:160px;margin-top:6px" />
+            <input type="time" id="setBriefingHour" value="08:00" style="max-width:150px;margin-top:6px" />
           </div>
         </div>
 
-        <!-- Account & Stats -->
         <div class="subpanel" id="sub-account">
           <div class="stats-grid" id="userStatsGrid"></div>
           <div class="danger-zone">
-            <button type="button" class="btn-outline" id="clearMemoryBtn">🗑️ נקה את כל הזיכרון האישי שלי</button>
+            <button type="button" class="btn-outline" id="clearMemoryBtn">🗑️ נקה את הזיכרון האישי</button>
             <button type="button" class="btn-danger" id="logoutBtn">🚪 התנתק מהחשבון</button>
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="submit" class="btn-primary">💾 שמור את כל ההגדרות</button>
+          <button type="submit" class="btn-primary">💾 שמור הגדרות</button>
         </div>
       </form>
     </div>
@@ -338,35 +511,35 @@
 
   <!-- Channels Modal -->
   <div class="modal-backdrop hidden" id="channelsModal">
-    <div class="modal-card">
+    <div class="modal-card glass-surface">
       <div class="modal-header">
-        <h3>📡 חיבורים, טלגרם, וואטסאפ ו-Keep-Alive</h3>
+        <h3>📡 חיבורים וערוצים</h3>
         <button class="icon-btn" id="closeChannelsBtn" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="channel-box">
           <div class="channel-head">
-            <strong>⚡ שמירה ער בענן (Render Keep-Alive)</strong>
-            <span class="ch-badge ok" id="keepAliveBadge">מופעל אוטומטית</span>
+            <strong>⚡ Keep-Alive בענן</strong>
+            <span class="ch-badge ok" id="keepAliveBadge">פעיל</span>
           </div>
-          <p class="ch-desc">השרת שולח פינג עצמי אוטומטי כל 9 דקות אל <code>RENDER_EXTERNAL_URL/health</code> כדי שלא יירדם.</p>
+          <p class="ch-desc">שולח פינג עצמי אוטומטי כל 9 דקות ל-<code>/health</code> כדי להישאר ער ב-Render.</p>
         </div>
         <div class="channel-box">
           <div class="channel-head">
             <strong>✈️ טלגרם (Telegram Bot)</strong>
             <span class="ch-badge" id="tgStatusBadge">לא מחובר</span>
           </div>
-          <p class="ch-desc">פתח את <code>@BotFather</code> ← שלח <code>/newbot</code> ← הדבק את הטוקן:</p>
+          <p class="ch-desc">פתח את <code>@BotFather</code> ← <code>/newbot</code> ← הדבק את הטוקן:</p>
           <form id="tgConfigForm" class="ch-form">
             <input type="password" id="tgTokenInput" placeholder="Bot Token (123456:ABC...)" />
             <input type="text" id="tgAllowedInput" placeholder="מזהי משתמש מורשים (אופציונלי)" />
-            <button type="submit">חבר טלגרם עכשיו</button>
+            <button type="submit" class="btn-primary">חבר טלגרם עכשיו</button>
           </form>
         </div>
         <div class="channel-box">
           <div class="channel-head">
-            <strong>💬 וואטסאפ (Twilio / Meta Cloud)</strong>
-            <span class="ch-badge" id="waStatusBadge">Webhook מוכן</span>
+            <strong>💬 וואטסאפ (Twilio / Meta)</strong>
+            <span class="ch-badge" id="waStatusBadge">מוכן</span>
           </div>
           <p class="ch-desc">Webhooks: <code>/webhook/whatsapp/twilio</code> · <code>/webhook/whatsapp</code></p>
           <form id="waConfigForm" class="ch-form">
@@ -374,8 +547,8 @@
             <input type="password" id="waTwilioToken" placeholder="Twilio Auth Token" />
             <input type="password" id="waMetaToken" placeholder="Meta WhatsApp Access Token" />
             <input type="text" id="waMetaPhoneId" placeholder="Meta Phone Number ID" />
-            <input type="text" id="waAllowedNums" placeholder="מספרים מורשים (למשל 972501234567)" />
-            <button type="submit">שמור הגדרות וואטסאפ</button>
+            <input type="text" id="waAllowedNums" placeholder="מספרים מורשים (972501234567)" />
+            <button type="submit" class="btn-primary">שמור הגדרות וואטסאפ</button>
           </form>
         </div>
       </div>
@@ -384,7 +557,7 @@
 
   <!-- Live Website Preview Modal -->
   <div class="modal-backdrop hidden" id="sitePreviewModal">
-    <div class="modal-card modal-xl">
+    <div class="modal-card modal-xl glass-surface">
       <div class="modal-header">
         <h3 id="sitePreviewTitle">🎨 תצוגה חיה</h3>
         <div class="preview-actions">
@@ -396,10 +569,10 @@
     </div>
   </div>
 
-  <!-- Ctrl+K Command Palette -->
+  <!-- Command Palette -->
   <div class="modal-backdrop hidden" id="cmdPaletteModal">
-    <div class="modal-card cmd-card">
-      <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="חפש פקודה מהירה... (מצב יום, שיחה חדשה, אזור אישי, ייצוא...)" />
+    <div class="modal-card cmd-card glass-surface">
+      <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="חפש פקודה מהירה..." />
       <div class="cmd-list" id="cmdList"></div>
     </div>
   </div>
