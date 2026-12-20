@@ -101,11 +101,53 @@ const TOOL_LABELS = {
 
 function toolLabel(name, args) {
   const base = TOOL_LABELS[name] || `🛠️ ${name}`;
+  if (args && args.query) return `${base}: ${args.query}`;
   if (args && args.key) return `${base}: ${args.key}`;
   if (args && args.title) return `${base}: ${args.title}`;
   if (args && args.expression) return `${base}: ${args.expression}`;
   if (args && args.filename) return `${base}: ${args.filename}`;
   return base;
+}
+
+function createHelmetSVG() {
+  return `
+    <svg class="helmet-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="#0b0f19" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.5"/>
+      <path d="M32 7C21 7 14 14.5 14 25.5L16.5 43.5L23.5 54L32 56.5L40.5 54L47.5 43.5L50 25.5C50 14.5 43 7 32 7Z" fill="#dc2626"/>
+      <path d="M26 8.5L27.5 20H36.5L38 8.5C36 7.5 34 7 32 7C30 7 28 7.5 26 8.5Z" fill="#991b1b"/>
+      <path d="M20 20.5L26 20.5L27.5 23.5H36.5L38 20.5L44 20.5L45.5 34L41.5 44.5L36.5 49.5H27.5L22.5 44.5L18.5 34L20 20.5Z" fill="#f59e0b"/>
+      <path d="M18.5 34L25 38.5L26.5 44H37.5L39 38.5L45.5 34" stroke="#78350f" stroke-width="1.4" opacity="0.7"/>
+      <path d="M26.5 48.5H37.5L35.5 53H28.5L26.5 48.5Z" fill="#991b1b"/>
+      <path d="M21 29.5L29.5 31L28.5 33.8L21.8 32.5L21 29.5Z" fill="#38bdf8"/>
+      <path d="M43 29.5L34.5 31L35.5 33.8L42.2 32.5L43 29.5Z" fill="#38bdf8"/>
+      <path d="M27.5 44.8H36.5" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  `;
+}
+
+function createThinkingWidget(initialThinkingText = "", isLive = true) {
+  const bar = document.createElement("div");
+  bar.className = `jarvis-thinking-bar ${isLive ? "is-thinking" : ""}`;
+  bar.innerHTML = `
+    <div class="helmet-loader-wrap ${isLive ? "is-thinking" : ""}">
+      ${createHelmetSVG()}
+    </div>
+    <div class="thinking-meta">
+      <div class="thinking-header-row">
+        <span class="thinking-status-text">${isLive ? "חושב ומנתח..." : "תהליך חשיבה"}</span>
+        <button type="button" class="thinking-toggle-btn">${isLive ? "הסתר" : "הצג חשיבה"}</button>
+      </div>
+      ${isLive ? '<div class="thinking-shimmer"></div>' : ""}
+      <div class="thinking-body ${isLive ? "" : "hidden"}">${escapeHtml(initialThinkingText)}</div>
+    </div>
+  `;
+  const toggleBtn = bar.querySelector(".thinking-toggle-btn");
+  const bodyEl = bar.querySelector(".thinking-body");
+  toggleBtn.addEventListener("click", () => {
+    const nowHidden = bodyEl.classList.toggle("hidden");
+    toggleBtn.textContent = nowHidden ? "הצג חשיבה" : "הסתר";
+  });
+  return bar;
 }
 
 // --- API Loaders ---
@@ -199,6 +241,10 @@ async function selectSession(sessionId) {
 function appendStaticMessage(msg) {
   const div = document.createElement("div");
   div.className = `msg ${msg.role}`;
+
+  if (msg.role === "model" && msg.meta && msg.meta.thinking) {
+    div.appendChild(createThinkingWidget(msg.meta.thinking, false));
+  }
 
   if (msg.role === "model" && msg.meta && Array.isArray(msg.meta.events)) {
     const starts = msg.meta.events.filter((e) => e.type === "tool_start");
@@ -353,14 +399,21 @@ async function sendMessage(text) {
     meta: state.attachedFile ? { attachment: state.attachedFile.name } : null,
   });
 
-  // Prepare model bubble
+  // Prepare model bubble with Iron Man / Jarvis color-shifting thinking loader
   const modelMsg = document.createElement("div");
   modelMsg.className = "msg model";
+  const thinkingWidget = createThinkingWidget("", true);
+  const thinkingStatusEl = thinkingWidget.querySelector(".thinking-status-text");
+  const thinkingBodyEl = thinkingWidget.querySelector(".thinking-body");
+  const helmetWrapEl = thinkingWidget.querySelector(".helmet-loader-wrap");
+  const shimmerEl = thinkingWidget.querySelector(".thinking-shimmer");
+  const toggleThinkingBtn = thinkingWidget.querySelector(".thinking-toggle-btn");
+
   const activityEl = document.createElement("div");
   activityEl.className = "tool-activity";
   const bubbleEl = document.createElement("div");
-  bubbleEl.className = "msg-bubble";
-  bubbleEl.innerHTML = `<span class="typing-cursor"></span>`;
+  bubbleEl.className = "msg-bubble hidden";
+  modelMsg.appendChild(thinkingWidget);
   modelMsg.appendChild(activityEl);
   modelMsg.appendChild(bubbleEl);
   el.messagesList.appendChild(modelMsg);
@@ -383,7 +436,23 @@ async function sendMessage(text) {
   clearAttachment();
 
   let fullText = "";
+  let fullThinking = "";
   let shouldRefreshSidebars = false;
+  const startedAt = Date.now();
+
+  function finishThinkingAnimation() {
+    thinkingWidget.classList.remove("is-thinking");
+    helmetWrapEl.classList.remove("is-thinking");
+    if (shimmerEl) shimmerEl.remove();
+    const secs = ((Date.now() - startedAt) / 1000).toFixed(1);
+    if (fullThinking.trim()) {
+      thinkingStatusEl.textContent = `תהליך חשיבה (${secs} שנ׳)`;
+      thinkingBodyEl.classList.add("hidden");
+      toggleThinkingBtn.textContent = "הצג חשיבה";
+    } else {
+      thinkingWidget.remove();
+    }
+  }
 
   try {
     const resp = await fetch("/api/chat/stream", {
@@ -420,7 +489,17 @@ async function sendMessage(text) {
           continue;
         }
 
-        if (ev.type === "text") {
+        if (ev.type === "thinking_start") {
+          thinkingStatusEl.textContent = "חושב ומעבד...";
+          scrollToBottom();
+        } else if (ev.type === "thinking") {
+          fullThinking += ev.text;
+          thinkingBodyEl.textContent = fullThinking;
+          thinkingBodyEl.scrollTop = thinkingBodyEl.scrollHeight;
+          scrollToBottom();
+        } else if (ev.type === "text") {
+          bubbleEl.classList.remove("hidden");
+          thinkingStatusEl.textContent = "כותב תשובה...";
           fullText += ev.text;
           bubbleEl.innerHTML = "";
           bubbleEl.appendChild(renderMarkdown(fullText));
@@ -429,10 +508,12 @@ async function sendMessage(text) {
           bubbleEl.appendChild(cursor);
           scrollToBottom();
         } else if (ev.type === "tool_start") {
+          const lbl = ev.label || toolLabel(ev.tool, ev.args);
+          thinkingStatusEl.textContent = lbl;
           const pill = document.createElement("span");
           pill.className = "tool-pill running";
           pill.dataset.tool = ev.tool;
-          pill.textContent = ev.label || toolLabel(ev.tool, ev.args);
+          pill.textContent = lbl;
           activityEl.appendChild(pill);
           if (
             ["remember_fact", "forget_fact", "add_task", "complete_task", "delete_task", "save_note", "delete_note"].includes(
@@ -454,8 +535,12 @@ async function sendMessage(text) {
         } else if (ev.type === "session_updated") {
           loadSessions();
         } else if (ev.type === "error") {
+          finishThinkingAnimation();
+          bubbleEl.classList.remove("hidden");
           bubbleEl.innerHTML = `<span style="color:var(--danger)">${escapeHtml(ev.message)}</span>`;
         } else if (ev.type === "done") {
+          finishThinkingAnimation();
+          bubbleEl.classList.remove("hidden");
           activityEl.querySelectorAll(".tool-pill.running").forEach((p) => p.classList.remove("running"));
           bubbleEl.innerHTML = "";
           bubbleEl.appendChild(renderMarkdown(fullText || "(ללא תגובה)"));

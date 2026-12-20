@@ -194,8 +194,10 @@ class Agent:
         gen_config: dict[str, Any] = {}
         if active_model.startswith("gemini-4") or active_model.startswith("gemini-3"):
             gen_config["thinking_level"] = active_thinking
+            gen_config["thinking_summaries"] = "auto"
 
         accumulated_reply_parts: list[str] = []
+        accumulated_thinking_parts: list[str] = []
         recorded_events: list[dict] = []
         last_usage: dict[str, Any] = {}
         current_interaction_id: Optional[str] = prev_id
@@ -329,8 +331,14 @@ class Agent:
                                 yield {"type": "text", "text": txt}
 
                         elif dtype in ("thought", "thought_summary"):
-                            t_txt = getattr(delta, "text", None) or getattr(delta, "thought", None) or ""
+                            content_obj = getattr(delta, "content", None)
+                            t_txt = ""
+                            if content_obj is not None and getattr(content_obj, "type", "") == "text":
+                                t_txt = getattr(content_obj, "text", "") or ""
+                            if not t_txt:
+                                t_txt = getattr(delta, "text", None) or getattr(delta, "thought", None) or ""
                             if t_txt:
+                                accumulated_thinking_parts.append(t_txt)
                                 yield {"type": "thinking", "text": t_txt}
 
                         elif dtype == "arguments_delta":
@@ -396,11 +404,22 @@ class Agent:
                     if final_text:
                         yield {"type": "text", "text": final_text}
 
+                # Guard against an empty final turn after tools ran
+                if not final_text and step_idx > 0 and step_idx < max_steps - 1:
+                    current_input = "סכם עבור המשתמש בצורה ברורה ותמציתית את המידע שאספת מהכלים."
+                    continue
+
+                thinking_text = "".join(accumulated_thinking_parts).strip()
                 save_message(
                     session_id,
                     "model",
                     final_text,
-                    meta={"model": active_model, "events": recorded_events, "usage": last_usage},
+                    meta={
+                        "model": active_model,
+                        "events": recorded_events,
+                        "thinking": thinking_text,
+                        "usage": last_usage,
+                    },
                 )
                 yield {
                     "type": "done",
@@ -408,6 +427,7 @@ class Agent:
                     "model": active_model,
                     "usage": last_usage,
                     "events": recorded_events,
+                    "thinking": thinking_text,
                 }
                 return
 

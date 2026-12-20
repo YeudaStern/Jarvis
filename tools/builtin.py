@@ -186,32 +186,65 @@ def calculate(expression: str) -> dict:
         return {"expression": expression, "error": str(e)}
 
 
-def web_search(query: str, max_results: int = 5) -> dict:
-    """Free live web search via DuckDuckGo HTML (works on Gemini Free Tier too)."""
-    try:
-        with httpx.Client(
-            follow_redirects=True,
-            timeout=15.0,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
-        ) as client:
-            resp = client.post("https://html.duckduckgo.com/html/", data={"q": query})
-            resp.raise_for_status()
-            html = resp.text
+from urllib.parse import parse_qs, unquote, urlparse
 
-        results = []
-        blocks = re.findall(
-            r'(?is)<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?'
-            r'<a[^>]+class="result__snippet"[^>]*>(.*?)</a>',
-            html,
-        )
-        for href, title_html, snip_html in blocks[:max_results]:
-            title = unescape(re.sub(r"<[^>]+>", "", title_html)).strip()
-            snippet = unescape(re.sub(r"<[^>]+>", "", snip_html)).strip()
-            results.append({"title": title, "url": href, "snippet": snippet})
+
+def _clean_ddg_url(href: str) -> str:
+    if "uddg=" in href:
+        qs = parse_qs(urlparse(href).query)
+        if "uddg" in qs and qs["uddg"]:
+            return unquote(qs["uddg"][0])
+    return href
+
+
+def web_search(query: str, max_results: int = 5) -> dict:
+    """Free live web search via DuckDuckGo HTML with Lite fallback."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
+    }
+    results = []
+    try:
+        with httpx.Client(follow_redirects=True, timeout=15.0, headers=headers) as client:
+            resp = client.post("https://html.duckduckgo.com/html/", data={"q": query})
+            if resp.status_code == 200:
+                blocks = re.findall(
+                    r'(?is)<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>.*?'
+                    r'<a[^>]+class="result__snippet"[^>]*>(.*?)</a>',
+                    resp.text,
+                )
+                for href, title_html, snip_html in blocks[:max_results]:
+                    title = unescape(re.sub(r"<[^>]+>", "", title_html)).strip()
+                    snippet = unescape(re.sub(r"<[^>]+>", "", snip_html)).strip()
+                    results.append({"title": title, "url": _clean_ddg_url(href), "snippet": snippet})
+
+            # Fallback to DDG Lite if HTML returned nothing
+            if not results:
+                resp2 = client.post("https://lite.duckduckgo.com/lite/", data={"q": query})
+                if resp2.status_code == 200:
+                    links = re.findall(r'(?is)<a[^>]+class="result-link"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', resp2.text)
+                    snips = re.findall(r'(?is)<td[^>]+class="result-snippet"[^>]*>(.*?)</td>', resp2.text)
+                    for i, (href, title_html) in enumerate(links[:max_results]):
+                        title = unescape(re.sub(r"<[^>]+>", "", title_html)).strip()
+                        snippet = unescape(re.sub(r"<[^>]+>", "", snips[i])).strip() if i < len(snips) else ""
+                        results.append({"title": title, "url": _clean_ddg_url(href), "snippet": snippet})
+
+            # Fallback 2: Bing RSS (very reliable, clean XML, no CAPTCHA)
+            if not results:
+                resp3 = client.get("https://www.bing.com/search", params={"q": query, "format": "rss"})
+                if resp3.status_code == 200 and "<item>" in resp3.text:
+                    items = re.findall(
+                        r"(?is)<item>.*?<title>(.*?)</title>.*?<link>(.*?)</link>.*?<description>(.*?)</description>.*?</item>",
+                        resp3.text,
+                    )
+                    for title_raw, link_raw, desc_raw in items[:max_results]:
+                        title = unescape(re.sub(r"<[^>]+>", "", title_raw)).strip()
+                        snippet = unescape(re.sub(r"<[^>]+>", "", desc_raw)).strip()
+                        results.append({"title": title, "url": unescape(link_raw).strip(), "snippet": snippet})
 
         return {"query": query, "count": len(results), "results": results}
     except Exception as e:
-        return {"query": query, "error": str(e)}
+        return {"query": query, "error": str(e), "results": []}
 
 
 def fetch_webpage(url: str, max_chars: int = 8000) -> dict:

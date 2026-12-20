@@ -862,6 +862,169 @@ html, body {
   max-width: 340px;
 }
 
+/* Iron Man / Jarvis Helmet Icons & Color-Shifting Thinking Loader */
+.helmet-badge {
+  background: transparent !important;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.helmet-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.helmet-hero {
+  width: 78px !important;
+  height: 78px !important;
+  background: transparent !important;
+  padding: 0;
+  border-radius: 22px !important;
+  animation: heroFloat 3.4s ease-in-out infinite;
+}
+
+.helmet-hero-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 20px;
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.jarvis-thinking-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(18, 22, 33, 0.95), rgba(24, 29, 43, 0.9));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  transition: border-color 0.3s ease;
+}
+
+.jarvis-thinking-bar.is-thinking {
+  animation: borderColorShift 4s linear infinite;
+}
+
+.helmet-loader-wrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.helmet-svg {
+  width: 34px;
+  height: 34px;
+  z-index: 2;
+  transition: filter 0.3s ease;
+}
+
+.helmet-loader-wrap.is-thinking .helmet-svg {
+  animation: helmetColorShift 3.2s linear infinite, helmetPulse 1.6s ease-in-out infinite;
+}
+
+.helmet-loader-wrap.is-thinking::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 14px;
+  background: conic-gradient(from 0deg, #38bdf8, #a855f7, #f59e0b, #ef4444, #10b981, #38bdf8);
+  filter: blur(6px);
+  opacity: 0.72;
+  animation: spinAura 2.6s linear infinite;
+  z-index: 1;
+}
+
+@keyframes spinAura {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes helmetColorShift {
+  0%   { filter: hue-rotate(0deg) drop-shadow(0 0 8px rgba(56, 189, 248, 0.9)); }
+  25%  { filter: hue-rotate(90deg) drop-shadow(0 0 10px rgba(168, 85, 247, 0.9)); }
+  50%  { filter: hue-rotate(180deg) drop-shadow(0 0 10px rgba(245, 158, 11, 0.95)); }
+  75%  { filter: hue-rotate(270deg) drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)); }
+  100% { filter: hue-rotate(360deg) drop-shadow(0 0 8px rgba(56, 189, 248, 0.9)); }
+}
+
+@keyframes helmetPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@keyframes borderColorShift {
+  0%   { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 0 18px rgba(56, 189, 248, 0.14); }
+  33%  { border-color: rgba(168, 85, 247, 0.55); box-shadow: 0 0 18px rgba(168, 85, 247, 0.14); }
+  66%  { border-color: rgba(245, 158, 11, 0.55); box-shadow: 0 0 18px rgba(245, 158, 11, 0.14); }
+  100% { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 0 18px rgba(56, 189, 248, 0.14); }
+}
+
+.thinking-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.thinking-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.thinking-status-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.thinking-toggle-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 2px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.thinking-toggle-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
+
+.thinking-shimmer {
+  height: 3px;
+  border-radius: 99px;
+  margin-top: 7px;
+  background: linear-gradient(90deg, #38bdf8, #a855f7, #f59e0b, #ef4444, #38bdf8);
+  background-size: 200% 100%;
+  animation: shimmerMove 1.6s linear infinite;
+}
+
+@keyframes shimmerMove {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.thinking-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
 @media (max-width: 840px) {
   .mobile-only { display: grid; }
   .sidebar {

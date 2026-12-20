@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="armorRed" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="55%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="faceGold" x1="18" y1="14" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <filter id="eyeGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Background Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#0b0f19"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Outer Helmet Shell -->
+  <path d="M32 7C21 7 14 14.5 14 25.5L16.5 43.5L23.5 54L32 56.5L40.5 54L47.5 43.5L50 25.5C50 14.5 43 7 32 7Z" fill="url(#armorRed)" stroke="#fca5a5" stroke-opacity="0.35" stroke-width="1.2"/>
+  <!-- Forehead Crest -->
+  <path d="M26 8.5L27.5 20H36.5L38 8.5C36 7.5 34 7 32 7C30 7 28 7.5 26 8.5Z" fill="#991b1b"/>
+  <!-- Gold Faceplate -->
+  <path d="M20 20.5L26 20.5L27.5 23.5H36.5L38 20.5L44 20.5L45.5 34L41.5 44.5L36.5 49.5H27.5L22.5 44.5L18.5 34L20 20.5Z" fill="url(#faceGold)"/>
+  <!-- Cheek Lines -->
+  <path d="M18.5 34L25 38.5L26.5 44H37.5L39 38.5L45.5 34" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+  <!-- Chin Guard -->
+  <path d="M26.5 48.5H37.5L35.5 53H28.5L26.5 48.5Z" fill="#991b1b"/>
+  <!-- Glowing Eyes -->
+  <path d="M21 29.5L29.5 31L28.5 33.8L21.8 32.5L21 29.5Z" fill="#7dd3fc" filter="url(#eyeGlow)"/>
+  <path d="M43 29.5L34.5 31L35.5 33.8L42.2 32.5L43 29.5Z" fill="#7dd3fc" filter="url(#eyeGlow)"/>
+  <!-- Mouth Slit -->
+  <path d="M27.5 44.8H36.5" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
