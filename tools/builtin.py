@@ -322,6 +322,52 @@ def write_workspace_file(filename: str, content: str) -> dict:
         return {"error": str(e)}
 
 
+# --- Website Builder Tools ---
+
+def _sanitize_slug(slug: str) -> str:
+    clean = re.sub(r"[^a-zA-Z0-9_-]+", "-", (slug or "").strip().lower()).strip("-")
+    return clean or f"site-{datetime.now().strftime('%H%M%S')}"
+
+
+def create_website(slug: str, title: str, html_code: str) -> dict:
+    """Create or update a full designed HTML/CSS/JS website hosted live at /sites/<slug>."""
+    safe_slug = _sanitize_slug(slug)
+    rel_path = f"sites/{safe_slug}/index.html"
+    try:
+        path = _safe_workspace_path(rel_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(html_code, encoding="utf-8")
+        return {
+            "status": "ok",
+            "slug": safe_slug,
+            "title": title,
+            "url": f"/sites/{safe_slug}",
+            "size_bytes": path.stat().st_size,
+            "message": f"Website '{title}' published live at /sites/{safe_slug}",
+        }
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def list_websites() -> dict:
+    """List all websites created by the agent."""
+    try:
+        sites_root = _safe_workspace_path("sites")
+        sites_root.mkdir(parents=True, exist_ok=True)
+        sites = []
+        for d in sorted(sites_root.iterdir()):
+            idx = d / "index.html"
+            if d.is_dir() and idx.exists():
+                sites.append({
+                    "slug": d.name,
+                    "url": f"/sites/{d.name}",
+                    "size_bytes": idx.stat().st_size,
+                })
+        return {"count": len(sites), "sites": sites}
+    except Exception as e:
+        return {"error": str(e)}
+
+
 # --- Registry ---
 
 TOOL_FUNCTIONS = {
@@ -345,6 +391,8 @@ TOOL_FUNCTIONS = {
     "list_workspace_files": list_workspace_files,
     "read_workspace_file": read_workspace_file,
     "write_workspace_file": write_workspace_file,
+    "create_website": create_website,
+    "list_websites": list_websites,
 }
 
 # Interactions API tool declarations (JSON Schema lowercase types)
@@ -586,5 +634,25 @@ CUSTOM_TOOL_DECLARATIONS = [
             },
             "required": ["filename", "content"],
         },
+    },
+    {
+        "type": "function",
+        "name": "create_website",
+        "description": "Build and publish a complete, modern, responsive single-file HTML/CSS/JS website hosted live at /sites/<slug>. Always write rich, polished CSS (modern typography, gradients, animations, responsive layout, RTL for Hebrew) and return the clickable /sites/<slug> link to the user.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "slug": {"type": "string", "description": "Short English URL slug, e.g. 'fitness-studio' or 'my-portfolio'"},
+                "title": {"type": "string", "description": "Human-readable website title"},
+                "html_code": {"type": "string", "description": "Complete self-contained HTML5 document including <style> and optional <script>"},
+            },
+            "required": ["slug", "title", "html_code"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "list_websites",
+        "description": "List all live websites created by the agent and their URLs.",
+        "parameters": {"type": "object", "properties": {}},
     },
 ]

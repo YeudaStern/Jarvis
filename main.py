@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -18,6 +18,7 @@ from config import (
     DEFAULT_MODEL,
     DEFAULT_THINKING_LEVEL,
     THINKING_LEVELS,
+    WORKSPACE_DIR,
     get_env,
     update_env_vars,
 )
@@ -58,7 +59,10 @@ async def lifespan(app: FastAPI):
     agent = Agent()
     telegram_channel = TelegramChannel(agent)
     whatsapp_channel = WhatsAppChannel(agent)
-    scheduler = ReminderScheduler(telegram_channel=telegram_channel)
+    scheduler = ReminderScheduler(
+        telegram_channel=telegram_channel,
+        whatsapp_channel=whatsapp_channel,
+    )
 
     scheduler.start()
     if get_env("TELEGRAM_BOT_TOKEN"):
@@ -88,7 +92,7 @@ async def optional_basic_auth(request: Request, call_next):
     """If APP_PASSWORD is set in env (recommended in cloud), protect the UI & API via HTTP Basic Auth."""
     password = get_env("APP_PASSWORD")
     path = request.url.path
-    if not password or path in ("/health", "/webhook/whatsapp", "/webhook/whatsapp/twilio"):
+    if not password or path in ("/health", "/webhook/whatsapp", "/webhook/whatsapp/twilio") or path.startswith("/sites/"):
         return await call_next(request)
 
     auth = request.headers.get("Authorization", "")
@@ -178,6 +182,15 @@ def serve_index():
     if not index_file.exists():
         return {"status": "ok", "agent": AGENT_NAME, "docs": "/docs"}
     return FileResponse(str(index_file))
+
+
+@app.get("/sites/{slug}", response_class=HTMLResponse)
+def serve_generated_website(slug: str):
+    safe = "".join(c for c in slug if c.isalnum() or c in ("-", "_"))
+    site_file = Path(WORKSPACE_DIR).resolve() / "sites" / safe / "index.html"
+    if not site_file.exists() or not site_file.is_file():
+        raise HTTPException(status_code=404, detail="Website not found")
+    return HTMLResponse(site_file.read_text(encoding="utf-8", errors="replace"))
 
 
 # --- Health & Config ---

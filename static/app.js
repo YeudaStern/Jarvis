@@ -97,6 +97,8 @@ const TOOL_LABELS = {
   list_workspace_files: "📁 קבצי Workspace",
   read_workspace_file: "📄 קריאת קובץ",
   write_workspace_file: "💾 כתיבת קובץ",
+  create_website: "🎨 בונה אתר מעוצב",
+  list_websites: "🌐 רשימת אתרים",
 };
 
 function toolLabel(name, args) {
