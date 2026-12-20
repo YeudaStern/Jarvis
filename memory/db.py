@@ -5,25 +5,89 @@ import os
 import secrets
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Optional
 
 from config import AGENT_NAME, DB_PATH, DEFAULT_MODEL, DEFAULT_THINKING_LEVEL
+
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
 
 
 def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def _get_conn() -> sqlite3.Connection:
-    parent = os.path.dirname(DB_PATH)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    return conn
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+def is_postgres() -> bool:
+    return bool(_database_url() and psycopg is not None)
+
+
+class _CompatConn:
+    """Unified thin wrapper supporting both PostgreSQL (DATABASE_URL) and SQLite."""
+
+    def __init__(self, raw_conn: Any, pg: bool):
+        self._conn = raw_conn
+        self.pg = pg
+
+    def _adapt(self, sql: str) -> str:
+        if not self.pg:
+            return sql
+        return sql.replace("?", "%s")
+
+    def execute(self, sql: str, params: tuple | list = ()) -> Any:
+        q = self._adapt(sql)
+        if self.pg:
+            cur = self._conn.cursor()
+            cur.execute(q, params)
+            return cur
+        return self._conn.execute(q, params)
+
+    def insert_id(self, sql: str, params: tuple | list = ()) -> int:
+        if self.pg:
+            cur = self._conn.cursor()
+            cur.execute(self._adapt(sql) + " RETURNING id", params)
+            row = cur.fetchone()
+            return int(row["id"])
+        cur = self._conn.execute(sql, params)
+        return int(cur.lastrowid)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+
+@contextmanager
+def _get_conn():
+    if is_postgres():
+        raw = psycopg.connect(_database_url(), row_factory=dict_row)
+        conn = _CompatConn(raw, pg=True)
+    else:
+        parent = os.path.dirname(DB_PATH)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        raw = sqlite3.connect(DB_PATH, check_same_thread=False)
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA journal_mode=WAL;")
+        raw.execute("PRAGMA foreign_keys=ON;")
+        conn = _CompatConn(raw, pg=False)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -41,17 +105,21 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
-    cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
-    if column not in cols:
-        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+def _ensure_column(conn: _CompatConn, table: str, column: str, definition: str) -> None:
+    if conn.pg:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {definition}")
+    else:
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def init_db() -> None:
+    pk = "SERIAL PRIMARY KEY" if is_postgres() else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with _get_conn() as conn:
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 username TEXT UNIQUE NOT NULL,
                 display_name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
@@ -70,6 +138,7 @@ def init_db() -> None:
                 default_mode TEXT NOT NULL DEFAULT 'assistant',
                 theme_mode TEXT NOT NULL DEFAULT 'dark',
                 accent_theme TEXT NOT NULL DEFAULT 'ironman',
+                avatar_hero TEXT NOT NULL DEFAULT 'jarvis',
                 gemini_api_key TEXT NOT NULL DEFAULT '',
                 anthropic_api_key TEXT NOT NULL DEFAULT '',
                 openai_api_key TEXT NOT NULL DEFAULT '',
@@ -89,9 +158,9 @@ def init_db() -> None:
                 updated_at TEXT NOT NULL
             )
         """)
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS facts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 user_id INTEGER NOT NULL DEFAULT 1,
                 key TEXT NOT NULL,
                 value TEXT NOT NULL,
@@ -100,9 +169,9 @@ def init_db() -> None:
                 UNIQUE(user_id, key)
             )
         """)
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 session_id TEXT NOT NULL,
                 role TEXT NOT NULL,
                 content TEXT NOT NULL,
@@ -110,9 +179,9 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             )
         """)
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS tasks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 user_id INTEGER NOT NULL DEFAULT 1,
                 title TEXT NOT NULL,
                 notes TEXT NOT NULL DEFAULT '',
@@ -123,9 +192,9 @@ def init_db() -> None:
                 updated_at TEXT NOT NULL
             )
         """)
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS notes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 user_id INTEGER NOT NULL DEFAULT 1,
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
@@ -134,9 +203,9 @@ def init_db() -> None:
                 updated_at TEXT NOT NULL
             )
         """)
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS reminders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk},
                 user_id INTEGER NOT NULL DEFAULT 1,
                 message TEXT NOT NULL,
                 run_at TEXT NOT NULL,
@@ -146,7 +215,7 @@ def init_db() -> None:
             )
         """)
 
-        # Safe migrations for pre-existing databases
+        # Safe migrations
         _ensure_column(conn, "users", "recovery_hash", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "user_settings", "avatar_hero", "TEXT NOT NULL DEFAULT 'jarvis'")
         _ensure_column(conn, "sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
@@ -181,11 +250,10 @@ def create_user(username: str, password: str, display_name: str = "", recovery_w
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (uname,)).fetchone()
         if existing:
             raise ValueError("שם המשתמש כבר תפוס")
-        cur = conn.execute(
+        uid = conn.insert_id(
             "INSERT INTO users (username, display_name, password_hash, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)",
             (uname, dname, pw_hash, rec_hash, now),
         )
-        uid = cur.lastrowid
         conn.execute(
             """
             INSERT INTO user_settings (user_id, agent_name, default_model, default_thinking, updated_at)
@@ -260,12 +328,6 @@ def get_user_by_id(user_id: int) -> Optional[dict]:
         return dict(row) if row else None
 
 
-def count_users() -> int:
-    with _get_conn() as conn:
-        row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
-        return int(row["c"]) if row else 0
-
-
 def get_user_settings(user_id: int) -> dict:
     with _get_conn() as conn:
         row = conn.execute("SELECT * FROM user_settings WHERE user_id = ?", (user_id,)).fetchone()
@@ -274,8 +336,9 @@ def get_user_settings(user_id: int) -> dict:
         now = _now()
         conn.execute(
             """
-            INSERT OR IGNORE INTO user_settings (user_id, agent_name, default_model, default_thinking, updated_at)
+            INSERT INTO user_settings (user_id, agent_name, default_model, default_thinking, updated_at)
             VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO NOTHING
             """,
             (user_id, AGENT_NAME, DEFAULT_MODEL, DEFAULT_THINKING_LEVEL, now),
         )
@@ -317,26 +380,26 @@ def update_user_settings(user_id: int, updates: dict[str, Any]) -> dict:
 
 def get_user_stats(user_id: int) -> dict:
     with _get_conn() as conn:
-        sessions = conn.execute("SELECT COUNT(*) c FROM sessions WHERE user_id = ?", (user_id,)).fetchone()["c"]
+        sessions = conn.execute("SELECT COUNT(*) AS c FROM sessions WHERE user_id = ?", (user_id,)).fetchone()["c"]
         messages = conn.execute(
-            "SELECT COUNT(*) c FROM messages m JOIN sessions s ON s.id = m.session_id WHERE s.user_id = ?",
+            "SELECT COUNT(*) AS c FROM messages m JOIN sessions s ON s.id = m.session_id WHERE s.user_id = ?",
             (user_id,),
         ).fetchone()["c"]
-        facts = conn.execute("SELECT COUNT(*) c FROM facts WHERE user_id = ?", (user_id,)).fetchone()["c"]
+        facts = conn.execute("SELECT COUNT(*) AS c FROM facts WHERE user_id = ?", (user_id,)).fetchone()["c"]
         tasks_done = conn.execute(
-            "SELECT COUNT(*) c FROM tasks WHERE user_id = ? AND status = 'done'", (user_id,)
+            "SELECT COUNT(*) AS c FROM tasks WHERE user_id = ? AND status = 'done'", (user_id,)
         ).fetchone()["c"]
         tasks_pending = conn.execute(
-            "SELECT COUNT(*) c FROM tasks WHERE user_id = ? AND status = 'pending'", (user_id,)
+            "SELECT COUNT(*) AS c FROM tasks WHERE user_id = ? AND status = 'pending'", (user_id,)
         ).fetchone()["c"]
-        notes = conn.execute("SELECT COUNT(*) c FROM notes WHERE user_id = ?", (user_id,)).fetchone()["c"]
+        notes = conn.execute("SELECT COUNT(*) AS c FROM notes WHERE user_id = ?", (user_id,)).fetchone()["c"]
     return {
-        "sessions": sessions,
-        "messages": messages,
-        "facts": facts,
-        "tasks_done": tasks_done,
-        "tasks_pending": tasks_pending,
-        "notes": notes,
+        "sessions": int(sessions),
+        "messages": int(messages),
+        "facts": int(facts),
+        "tasks_done": int(tasks_done),
+        "tasks_pending": int(tasks_pending),
+        "notes": int(notes),
     }
 
 
@@ -385,9 +448,7 @@ def list_sessions(user_id: int = 1, limit: int = 50) -> list[dict]:
 def get_session(session_id: str, user_id: Optional[int] = None) -> Optional[dict]:
     with _get_conn() as conn:
         if user_id is not None:
-            row = conn.execute(
-                "SELECT * FROM sessions WHERE id = ? AND user_id = ?", (session_id, user_id)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM sessions WHERE id = ? AND user_id = ?", (session_id, user_id)).fetchone()
         else:
             row = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
         return dict(row) if row else None
@@ -414,7 +475,6 @@ def update_session(
     elif last_interaction_id is not None:
         fields.append("last_interaction_id = ?")
         params.append(last_interaction_id)
-
     params.append(session_id)
     with _get_conn() as conn:
         conn.execute(f"UPDATE sessions SET {', '.join(fields)} WHERE id = ?", params)
@@ -440,13 +500,13 @@ def save_message(session_id: str, role: str, content: str, meta: Optional[dict] 
     now = _now()
     meta_str = json.dumps(meta, ensure_ascii=False) if meta else None
     with _get_conn() as conn:
-        cur = conn.execute(
+        mid = conn.insert_id(
             "INSERT INTO messages (session_id, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?)",
             (session_id, role, content, meta_str, now),
         )
         conn.execute("UPDATE sessions SET updated_at = ? WHERE id = ?", (now, session_id))
         conn.commit()
-        return cur.lastrowid
+        return mid
 
 
 def get_recent_messages(session_id: str, limit: int = 100) -> list[dict]:
@@ -486,7 +546,7 @@ def delete_message(message_id: int, user_id: int) -> bool:
         return cur.rowcount > 0
 
 
-# --- Facts (Long-Term Personal Memory) ---
+# --- Facts ---
 
 def save_fact(key: str, value: str, category: str = "general", user_id: int = 1) -> str:
     now = _now()
@@ -494,9 +554,7 @@ def save_fact(key: str, value: str, category: str = "general", user_id: int = 1)
     clean_val = value.strip()
     clean_cat = (category or "general").strip().lower()
     with _get_conn() as conn:
-        existing = conn.execute(
-            "SELECT id FROM facts WHERE user_id = ? AND key = ?", (user_id, clean_key)
-        ).fetchone()
+        existing = conn.execute("SELECT id FROM facts WHERE user_id = ? AND key = ?", (user_id, clean_key)).fetchone()
         if existing:
             conn.execute(
                 "UPDATE facts SET value = ?, category = ?, updated_at = ? WHERE id = ?",
@@ -520,8 +578,7 @@ def get_all_facts(category: Optional[str] = None, user_id: int = 1) -> dict[str,
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT key, value FROM facts WHERE user_id = ? ORDER BY updated_at DESC",
-                (user_id,),
+                "SELECT key, value FROM facts WHERE user_id = ? ORDER BY updated_at DESC", (user_id,)
             ).fetchall()
     return {row["key"]: row["value"] for row in rows}
 
@@ -563,7 +620,7 @@ def add_task(title: str, due_date: str = "", priority: str = "medium", notes: st
     if prio not in ("low", "medium", "high"):
         prio = "medium"
     with _get_conn() as conn:
-        cur = conn.execute(
+        tid = conn.insert_id(
             """
             INSERT INTO tasks (user_id, title, notes, due_date, priority, status, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
@@ -571,7 +628,7 @@ def add_task(title: str, due_date: str = "", priority: str = "medium", notes: st
             (user_id, title.strip(), notes.strip(), due_date.strip(), prio, now, now),
         )
         conn.commit()
-        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (tid,)).fetchone()
         return dict(row)
 
 
@@ -630,7 +687,7 @@ def delete_task(task_id: int, user_id: Optional[int] = None) -> bool:
 def save_note(title: str, content: str, tags: str = "", user_id: int = 1) -> dict:
     now = _now()
     with _get_conn() as conn:
-        cur = conn.execute(
+        nid = conn.insert_id(
             """
             INSERT INTO notes (user_id, title, content, tags, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -638,7 +695,7 @@ def save_note(title: str, content: str, tags: str = "", user_id: int = 1) -> dic
             (user_id, title.strip(), content.strip(), tags.strip(), now, now),
         )
         conn.commit()
-        row = conn.execute("SELECT * FROM notes WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM notes WHERE id = ?", (nid,)).fetchone()
         return dict(row)
 
 
@@ -678,7 +735,7 @@ def delete_note(note_id: int, user_id: Optional[int] = None) -> bool:
 def add_reminder(message: str, run_at: str, channel: str = "all", user_id: int = 1) -> dict:
     now = _now()
     with _get_conn() as conn:
-        cur = conn.execute(
+        rid = conn.insert_id(
             """
             INSERT INTO reminders (user_id, message, run_at, channel, status, created_at)
             VALUES (?, ?, ?, ?, 'pending', ?)
@@ -686,7 +743,7 @@ def add_reminder(message: str, run_at: str, channel: str = "all", user_id: int =
             (user_id, message.strip(), run_at.strip(), channel.strip() or "all", now),
         )
         conn.commit()
-        row = conn.execute("SELECT * FROM reminders WHERE id = ?", (cur.lastrowid,)).fetchone()
+        row = conn.execute("SELECT * FROM reminders WHERE id = ?", (rid,)).fetchone()
         return dict(row)
 
 

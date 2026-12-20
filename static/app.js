@@ -179,6 +179,7 @@ el.sidebarBackdrop.addEventListener("click", (e) => {
   e.preventDefault();
   e.stopPropagation();
   closeSidebar();
+  armClickShield();
 });
 
 // Edge Swipe Gesture to Open/Close Sidebar Drawer
@@ -211,7 +212,36 @@ document.addEventListener("touchend", (e) => {
   }
 }, { passive: true });
 
-// --- Custom Animated Liquid-Glass Popovers (With Full Click-Shield Backdrop!) ---
+// Global click-shield window so closing a modal/popover NEVER triggers a ghost-click on elements underneath
+let ignoreClicksUntil = 0;
+function armClickShield(ms = 340) {
+  ignoreClicksUntil = Date.now() + ms;
+}
+document.addEventListener("click", (e) => {
+  if (Date.now() < ignoreClicksUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+}, true);
+
+// Keep floating 3D avatar pinned and app-shell sized cleanly when mobile virtual keyboard opens
+if (window.visualViewport) {
+  const syncViewport = () => {
+    const vv = window.visualViewport;
+    const dock = document.querySelector(".floating-hero-dock");
+    if (dock) dock.style.top = `${Math.max(4, vv.offsetTop + 4)}px`;
+    if (window.innerWidth <= 860 && el.appShell) {
+      el.appShell.style.height = `${vv.height}px`;
+    } else if (el.appShell) {
+      el.appShell.style.height = "";
+    }
+  };
+  window.visualViewport.addEventListener("resize", syncViewport);
+  window.visualViewport.addEventListener("scroll", syncViewport);
+}
+
+// --- Custom Animated Liquid-Glass Popovers (With Zero-Ghost-Click Backdrop!) ---
 
 function closeAllPopovers() {
   el.helmetPopover.classList.add("hidden");
@@ -229,15 +259,11 @@ function openPopover(popEl) {
   }
 }
 
-el.popoverBackdrop.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  closeAllPopovers();
-});
 el.popoverBackdrop.addEventListener("click", (e) => {
   e.preventDefault();
   e.stopPropagation();
   closeAllPopovers();
+  armClickShield();
 });
 
 el.topHelmetBtn.addEventListener("click", (e) => {
@@ -425,6 +451,7 @@ function renderMarkdown(text) {
 
 const TOOL_LABELS = {
   remember_fact: "🧠 שמירה בזיכרון",
+  set_agent_name: "🏷️ שינוי שם הסוכן",
   recall_facts: "🧠 שליפה מהזיכרון",
   forget_fact: "🗑️ מחיקה מהזיכרון",
   search_memory: "🔎 חיפוש בזיכרון",
@@ -1127,6 +1154,13 @@ async function sendMessage(text) {
         } else if (ev.type === "media") mediaList.push(ev);
         else if (ev.type === "file_export") exportList.push(ev);
         else if (ev.type === "session_updated") loadSessions();
+        else if (ev.type === "settings_updated" && ev.agent_name) {
+          if (state.settings) state.settings.agent_name = ev.agent_name;
+          el.agentNameTitle.textContent = ev.agent_name;
+          el.welcomeAgentName.textContent = ev.agent_name;
+          document.title = `${ev.agent_name} · Personal AI OS`;
+          if (el.centerAvatarName) el.centerAvatarName.textContent = ev.agent_name;
+        }
         else if (ev.type === "error") {
           finishThinking();
           bubbleEl.classList.remove("hidden");
@@ -1152,7 +1186,6 @@ async function sendMessage(text) {
     if (err.name === "AbortError") {
       bubbleEl.innerHTML = "";
       bubbleEl.appendChild(renderMarkdown(fullText ? fullText + "\n\n*(השליחה נעצרה)*" : "*(השליחה בוטלה)*"));
-      showToast("⏹️ השליחה בוטלה");
     } else {
       bubbleEl.innerHTML = `<span style="color:var(--danger)">שגיאה בחיבור: ${escapeHtml(err.message)}</span>`;
     }
@@ -1454,7 +1487,14 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 
 el.newChatBtn.addEventListener("click", createNewSession);
 el.chatForm.addEventListener("submit", (e) => { e.preventDefault(); sendMessage(el.messageInput.value); });
-el.messageInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(el.messageInput.value); } });
+// On mobile touch keyboards, Enter inserts a newline; only desktop Enter sends!
+el.messageInput.addEventListener("keydown", (e) => {
+  const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 860;
+  if (e.key === "Enter" && !e.shiftKey && !isMobile) {
+    e.preventDefault();
+    sendMessage(el.messageInput.value);
+  }
+});
 el.messageInput.addEventListener("input", () => { el.messageInput.style.height = "auto"; el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 160) + "px"; });
 el.fileInput.addEventListener("change", () => {
   const f = el.fileInput.files[0];
@@ -1474,20 +1514,14 @@ document.querySelectorAll(".starter-card").forEach((c) => {
   });
 });
 
-// Absorb backdrop clicks on ALL modals so nothing underneath ever gets accidentally clicked!
+// Absorb backdrop clicks on ALL modals cleanly on 'click' + 340ms click-shield (zero ghost-click on mobile!)
 document.querySelectorAll(".modal-backdrop").forEach((bd) => {
-  bd.addEventListener("pointerdown", (e) => {
-    if (e.target === bd) {
-      e.preventDefault();
-      e.stopPropagation();
-      bd.classList.add("hidden");
-    }
-  });
   bd.addEventListener("click", (e) => {
     if (e.target === bd) {
       e.preventDefault();
       e.stopPropagation();
       bd.classList.add("hidden");
+      armClickShield();
     }
   });
 });

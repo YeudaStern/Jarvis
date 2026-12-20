@@ -29,6 +29,7 @@ from memory.db import (
     save_note as db_save_note,
     search_all_memory,
     update_task_status,
+    update_user_settings,
 )
 
 # Per-request execution context (isolates multi-user tools cleanly)
@@ -70,6 +71,15 @@ def recall_facts(category: str = "") -> dict:
 def forget_fact(key: str) -> dict:
     msg = db_delete_fact(key, user_id=_uid())
     return {"status": "ok", "message": msg}
+
+
+def set_agent_name(new_name: str) -> dict:
+    """Rename the personal AI assistant for the current user and persist it."""
+    clean = (new_name or "").strip()[:40]
+    if not clean:
+        return {"error": "Name cannot be empty"}
+    update_user_settings(_uid(), {"agent_name": clean})
+    return {"status": "ok", "agent_name": clean, "message": f"Agent renamed to {clean}"}
 
 
 def search_memory(query: str) -> dict:
@@ -441,6 +451,7 @@ TOOL_FUNCTIONS = {
     "remember_fact": remember_fact,
     "recall_facts": recall_facts,
     "forget_fact": forget_fact,
+    "set_agent_name": set_agent_name,
     "search_memory": search_memory,
     "add_task": add_task,
     "list_tasks": list_tasks,
@@ -493,6 +504,18 @@ CUSTOM_TOOL_DECLARATIONS = [
             "type": "object",
             "properties": {"key": {"type": "string"}},
             "required": ["key"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "set_agent_name",
+        "description": "Change and permanently remember the assistant's own name when the user asks to rename the bot (e.g. 'קוראים לך מעכשיו פריידי' or 'change your name to Nova').",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "new_name": {"type": "string", "description": "The new name for the AI assistant"},
+            },
+            "required": ["new_name"],
         },
     },
     {

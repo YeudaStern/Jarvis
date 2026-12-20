@@ -160,6 +160,7 @@ def build_base_system_prompt(agent_name: str, personality: str = "direct", mode:
 
 יכולות וכלים:
 - שמור עובדות אישיות מתמשכות אוטומטית עם `remember_fact`.
+- אם המשתמש מבקש לשנות את השם שלך ("תקרא לעצמך...", "השם שלך מעכשיו..."), הפעל מיד את `set_agent_name` כדי לשמור את השם החדש שלך בזיכרון ובהגדרות.
 - נהל משימות עם `add_task` / `list_tasks` / `complete_task`, ותזכורות מתוזמנות עם `schedule_reminder`.
 - שמור פתקים עם `save_note` וחפש מידע עדכני ברשת עם `web_search` ו-`fetch_webpage`.
 - לבניית אתר מעוצב וחי השתמש ב-`create_website` ותן למשתמש את הקישור `/sites/<slug>`.

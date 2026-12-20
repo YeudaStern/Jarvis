@@ -8,4 +8,5 @@ rich>=13.9.0
 python-multipart>=0.0.12
 python-telegram-bot>=21.6
 apscheduler>=3.10.4
+psycopg[binary]>=3.2.0
 

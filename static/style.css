@@ -350,14 +350,15 @@ button:hover .ico3d, button:hover .ico3d-sm { transform: scale(1.12) translateY(
 .topbar-left-side { justify-content: flex-end; }
 .topbar-center-spacer { width: 92px; flex-shrink: 0; }
 
-/* === Always-Visible Center Floating 3D Avatar Medallion (Meta Muse / Jarvis Style!) === */
+/* === Always-Visible Center Floating 3D Avatar Medallion (Stays Visible Even When Keyboard Opens!) === */
 .floating-hero-dock {
-  position: absolute;
-  top: 6px;
+  position: fixed;
+  top: calc(6px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 45;
   pointer-events: auto;
+  transition: top 0.12s ease-out;
 }
 .center-avatar-btn {
   background: transparent;

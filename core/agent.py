@@ -564,6 +564,9 @@ class Agent:
                         e_item = {"url": result["download_url"], "filename": result.get("filename", "export.txt")}
                         export_items.append(e_item)
                         yield {"type": "file_export", **e_item}
+                    elif cname == "set_agent_name" and isinstance(result, dict) and result.get("agent_name"):
+                        settings["agent_name"] = result["agent_name"]
+                        yield {"type": "settings_updated", "agent_name": result["agent_name"]}
 
                     res_ev = {"type": "tool_result", "tool": cname, "result": result}
                     recorded_events.append(res_ev)
