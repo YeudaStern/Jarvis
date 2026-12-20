@@ -1,16 +1,20 @@
 import ast
+import base64
+import contextvars
 import math
 import operator
-import os
 import re
+import uuid
 from datetime import datetime, timedelta
 from html import unescape
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
+from google import genai
 
-from config import WORKSPACE_DIR
+from config import GEMINI_API_KEY, WORKSPACE_DIR
 from memory.db import (
     add_reminder as db_add_reminder,
     add_task as db_add_task,
@@ -27,66 +31,90 @@ from memory.db import (
     update_task_status,
 )
 
+# Per-request execution context (isolates multi-user tools cleanly)
+CURRENT_USER_ID: contextvars.ContextVar[int] = contextvars.ContextVar("current_user_id", default=1)
+CURRENT_GEMINI_KEY: contextvars.ContextVar[str] = contextvars.ContextVar("current_gemini_key", default="")
+
+
+def _uid() -> int:
+    return CURRENT_USER_ID.get()
+
+
+def _user_workspace_root(user_id: int | None = None) -> Path:
+    uid = user_id if user_id is not None else _uid()
+    root = (Path(WORKSPACE_DIR).resolve() / f"u_{uid}").resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _safe_workspace_path(filename: str, user_id: int | None = None) -> Path:
+    root = _user_workspace_root(user_id)
+    target = (root / filename).resolve()
+    if root != target and root not in target.parents:
+        raise ValueError("Access denied: path escapes workspace directory")
+    return target
+
+
 # --- Memory Tools ---
 
 def remember_fact(key: str, value: str, category: str = "general") -> dict:
-    msg = db_save_fact(key, value, category=category)
+    msg = db_save_fact(key, value, category=category, user_id=_uid())
     return {"status": "ok", "message": msg, "key": key, "value": value, "category": category}
 
 
 def recall_facts(category: str = "") -> dict:
-    facts = list_facts_detailed(category=category or None)
+    facts = list_facts_detailed(category=category or None, user_id=_uid())
     return {"count": len(facts), "facts": facts}
 
 
 def forget_fact(key: str) -> dict:
-    msg = db_delete_fact(key)
+    msg = db_delete_fact(key, user_id=_uid())
     return {"status": "ok", "message": msg}
 
 
 def search_memory(query: str) -> dict:
-    return search_all_memory(query)
+    return search_all_memory(query, user_id=_uid())
 
 
 # --- Task Tools ---
 
 def add_task(title: str, due_date: str = "", priority: str = "medium", notes: str = "") -> dict:
-    task = db_add_task(title=title, due_date=due_date, priority=priority, notes=notes)
+    task = db_add_task(title=title, due_date=due_date, priority=priority, notes=notes, user_id=_uid())
     return {"status": "ok", "task": task}
 
 
 def list_tasks(status: str = "pending") -> dict:
     st = None if status == "all" else status
-    tasks = db_list_tasks(status=st)
+    tasks = db_list_tasks(status=st, user_id=_uid())
     return {"count": len(tasks), "tasks": tasks}
 
 
 def complete_task(task_id: int) -> dict:
-    task = update_task_status(int(task_id), "done")
+    task = update_task_status(int(task_id), "done", user_id=_uid())
     if not task:
         return {"status": "error", "message": f"Task #{task_id} not found"}
     return {"status": "ok", "task": task}
 
 
 def delete_task(task_id: int) -> dict:
-    ok = db_delete_task(int(task_id))
+    ok = db_delete_task(int(task_id), user_id=_uid())
     return {"status": "ok" if ok else "not_found", "task_id": int(task_id)}
 
 
 # --- Note Tools ---
 
 def save_note(title: str, content: str, tags: str = "") -> dict:
-    note = db_save_note(title=title, content=content, tags=tags)
+    note = db_save_note(title=title, content=content, tags=tags, user_id=_uid())
     return {"status": "ok", "note": note}
 
 
 def search_notes(query: str = "") -> dict:
-    notes = db_list_notes(query=query or None)
+    notes = db_list_notes(query=query or None, user_id=_uid())
     return {"count": len(notes), "notes": notes}
 
 
 def delete_note(note_id: int) -> dict:
-    ok = db_delete_note(int(note_id))
+    ok = db_delete_note(int(note_id), user_id=_uid())
     return {"status": "ok" if ok else "not_found", "note_id": int(note_id)}
 
 
@@ -99,13 +127,13 @@ def schedule_reminder(message: str, minutes_from_now: int = 0, run_at: str = "")
         target_iso = (datetime.now() + timedelta(minutes=int(minutes_from_now))).isoformat(timespec="seconds")
     else:
         return {"error": "Provide either minutes_from_now (> 0) or run_at (YYYY-MM-DDTHH:MM:SS)"}
-    rem = db_add_reminder(message=message, run_at=target_iso)
+    rem = db_add_reminder(message=message, run_at=target_iso, user_id=_uid())
     return {"status": "ok", "reminder": rem}
 
 
 def list_reminders(status: str = "pending") -> dict:
     st = None if status == "all" else status
-    rems = db_list_reminders(status=st)
+    rems = db_list_reminders(status=st, user_id=_uid())
     return {"count": len(rems), "reminders": rems}
 
 
@@ -186,9 +214,6 @@ def calculate(expression: str) -> dict:
         return {"expression": expression, "error": str(e)}
 
 
-from urllib.parse import parse_qs, unquote, urlparse
-
-
 def _clean_ddg_url(href: str) -> str:
     if "uddg=" in href:
         qs = parse_qs(urlparse(href).query)
@@ -198,7 +223,7 @@ def _clean_ddg_url(href: str) -> str:
 
 
 def web_search(query: str, max_results: int = 5) -> dict:
-    """Free live web search via DuckDuckGo HTML with Lite fallback."""
+    """Free live web search via DuckDuckGo HTML, DDG Lite, and Bing RSS fallback."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -218,7 +243,6 @@ def web_search(query: str, max_results: int = 5) -> dict:
                     snippet = unescape(re.sub(r"<[^>]+>", "", snip_html)).strip()
                     results.append({"title": title, "url": _clean_ddg_url(href), "snippet": snippet})
 
-            # Fallback to DDG Lite if HTML returned nothing
             if not results:
                 resp2 = client.post("https://lite.duckduckgo.com/lite/", data={"q": query})
                 if resp2.status_code == 200:
@@ -229,7 +253,6 @@ def web_search(query: str, max_results: int = 5) -> dict:
                         snippet = unescape(re.sub(r"<[^>]+>", "", snips[i])).strip() if i < len(snips) else ""
                         results.append({"title": title, "url": _clean_ddg_url(href), "snippet": snippet})
 
-            # Fallback 2: Bing RSS (very reliable, clean XML, no CAPTCHA)
             if not results:
                 resp3 = client.get("https://www.bing.com/search", params={"q": query, "format": "rss"})
                 if resp3.status_code == 200 and "<item>" in resp3.text:
@@ -251,11 +274,10 @@ def fetch_webpage(url: str, max_chars: int = 8000) -> dict:
     if not url.startswith(("http://", "https://")):
         return {"error": "URL must start with http:// or https://"}
     try:
-        with httpx.Client(follow_redirects=True, timeout=15.0, headers={"User-Agent": "NovaPersonalAgent/1.0"}) as client:
+        with httpx.Client(follow_redirects=True, timeout=15.0, headers={"User-Agent": "JarvisPersonalAgent/2.0"}) as client:
             resp = client.get(url)
             resp.raise_for_status()
             html = resp.text
-        # Strip scripts/styles and HTML tags
         cleaned = re.sub(r"(?is)<(script|style|noscript).*?>.*?</\1>", " ", html)
         cleaned = re.sub(r"(?s)<[^>]+>", " ", cleaned)
         cleaned = unescape(re.sub(r"\s+", " ", cleaned)).strip()
@@ -269,20 +291,10 @@ def fetch_webpage(url: str, max_chars: int = 8000) -> dict:
         return {"url": url, "error": str(e)}
 
 
-# --- Sandboxed Workspace File Tools ---
-
-def _safe_workspace_path(filename: str) -> Path:
-    root = Path(WORKSPACE_DIR).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    target = (root / filename).resolve()
-    if root != target and root not in target.parents:
-        raise ValueError("Access denied: path escapes workspace directory")
-    return target
-
+# --- Workspace & Export Tools ---
 
 def list_workspace_files() -> dict:
-    root = Path(WORKSPACE_DIR).resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    root = _user_workspace_root()
     files = []
     for p in sorted(root.rglob("*")):
         if p.is_file():
@@ -290,7 +302,7 @@ def list_workspace_files() -> dict:
                 "path": str(p.relative_to(root)).replace("\\", "/"),
                 "size_bytes": p.stat().st_size,
             })
-    return {"workspace": str(root), "count": len(files), "files": files}
+    return {"count": len(files), "files": files}
 
 
 def read_workspace_file(filename: str, max_chars: int = 12000) -> dict:
@@ -299,11 +311,7 @@ def read_workspace_file(filename: str, max_chars: int = 12000) -> dict:
         if not path.exists() or not path.is_file():
             return {"error": f"File not found: {filename}"}
         text = path.read_text(encoding="utf-8", errors="replace")
-        return {
-            "filename": filename,
-            "content": text[:max_chars],
-            "truncated": len(text) > max_chars,
-        }
+        return {"filename": filename, "content": text[:max_chars], "truncated": len(text) > max_chars}
     except Exception as e:
         return {"error": str(e)}
 
@@ -313,13 +321,70 @@ def write_workspace_file(filename: str, content: str) -> dict:
         path = _safe_workspace_path(filename)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+        return {"status": "ok", "filename": filename, "size_bytes": path.stat().st_size}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def export_file(filename: str, content: str) -> dict:
+    """Create a downloadable file for the user at /api/exports/<filename>."""
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(filename).name).strip("._") or "export.txt"
+    try:
+        path = _safe_workspace_path(f"exports/{safe_name}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
         return {
             "status": "ok",
-            "filename": filename,
+            "filename": safe_name,
+            "download_url": f"/api/exports/{safe_name}",
             "size_bytes": path.stat().st_size,
         }
     except Exception as e:
         return {"error": str(e)}
+
+
+# --- Image Generation Tool ---
+
+def generate_image(prompt: str, aspect_ratio: str = "1:1") -> dict:
+    """Generate an image using Gemini Nano Banana models and save to user's gallery."""
+    key = CURRENT_GEMINI_KEY.get() or GEMINI_API_KEY
+    if not key:
+        return {"error": "No Gemini API key configured for image generation."}
+
+    client = genai.Client(api_key=key, http_options={"timeout": 120_000, "retry_options": {"attempts": 1}})
+    image_models = ["gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3"]
+    last_err = None
+
+    for img_model in image_models:
+        try:
+            resp = client.interactions.create(
+                model=img_model,
+                input=prompt,
+                response_modalities=["image"],
+                response_format={"type": "image", "aspect_ratio": aspect_ratio or "1:1"},
+            )
+            img = getattr(resp, "output_image", None)
+            if img and getattr(img, "data", None):
+                mime = getattr(img, "mime_type", "image/png") or "image/png"
+                ext = "jpg" if "jpeg" in mime or "jpg" in mime else "png"
+                fname = f"img_{uuid.uuid4().hex[:10]}.{ext}"
+                path = _safe_workspace_path(f"images/{fname}")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(base64.b64decode(img.data))
+                return {
+                    "status": "ok",
+                    "model": img_model,
+                    "filename": fname,
+                    "image_url": f"/api/media/{fname}",
+                    "prompt": prompt,
+                }
+        except Exception as e:
+            last_err = str(e)
+            continue
+
+    return {
+        "error": f"Image generation unavailable on current API tier ({last_err}). Tip: add a paid Gemini API key in Personal Settings to unlock Nano Banana image generation."
+    }
 
 
 # --- Website Builder Tools ---
@@ -330,29 +395,30 @@ def _sanitize_slug(slug: str) -> str:
 
 
 def create_website(slug: str, title: str, html_code: str) -> dict:
-    """Create or update a full designed HTML/CSS/JS website hosted live at /sites/<slug>."""
+    """Create or update a full designed HTML/CSS/JS website hosted live at /sites/<uid>/<slug>."""
+    uid = _uid()
     safe_slug = _sanitize_slug(slug)
     rel_path = f"sites/{safe_slug}/index.html"
     try:
-        path = _safe_workspace_path(rel_path)
+        path = _safe_workspace_path(rel_path, user_id=uid)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(html_code, encoding="utf-8")
         return {
             "status": "ok",
             "slug": safe_slug,
             "title": title,
-            "url": f"/sites/{safe_slug}",
+            "url": f"/sites/{uid}/{safe_slug}",
             "size_bytes": path.stat().st_size,
-            "message": f"Website '{title}' published live at /sites/{safe_slug}",
+            "message": f"Website '{title}' published live at /sites/{uid}/{safe_slug}",
         }
     except Exception as e:
         return {"error": str(e)}
 
 
-def list_websites() -> dict:
-    """List all websites created by the agent."""
+def list_websites(user_id: int | None = None) -> dict:
+    uid = user_id if user_id is not None else _uid()
     try:
-        sites_root = _safe_workspace_path("sites")
+        sites_root = _safe_workspace_path("sites", user_id=uid)
         sites_root.mkdir(parents=True, exist_ok=True)
         sites = []
         for d in sorted(sites_root.iterdir()):
@@ -360,12 +426,13 @@ def list_websites() -> dict:
             if d.is_dir() and idx.exists():
                 sites.append({
                     "slug": d.name,
-                    "url": f"/sites/{d.name}",
+                    "url": f"/sites/{uid}/{d.name}",
                     "size_bytes": idx.stat().st_size,
+                    "updated_at": datetime.fromtimestamp(idx.stat().st_mtime).isoformat(timespec="seconds"),
                 })
         return {"count": len(sites), "sites": sites}
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": str(e), "sites": []}
 
 
 # --- Registry ---
@@ -391,11 +458,12 @@ TOOL_FUNCTIONS = {
     "list_workspace_files": list_workspace_files,
     "read_workspace_file": read_workspace_file,
     "write_workspace_file": write_workspace_file,
+    "export_file": export_file,
+    "generate_image": generate_image,
     "create_website": create_website,
     "list_websites": list_websites,
 }
 
-# Interactions API tool declarations (JSON Schema lowercase types)
 CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
@@ -404,12 +472,9 @@ CUSTOM_TOOL_DECLARATIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "key": {"type": "string", "description": "Short unique label for the fact, e.g. 'name', 'study_major', 'favorite_language'"},
+                "key": {"type": "string", "description": "Short unique label for the fact"},
                 "value": {"type": "string", "description": "The information to remember"},
-                "category": {
-                    "type": "string",
-                    "description": "Category: profile, preference, work, goal, relationship, or general",
-                },
+                "category": {"type": "string", "description": "profile, preference, work, goal, relationship, or general"},
             },
             "required": ["key", "value"],
         },
@@ -417,13 +482,8 @@ CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
         "name": "recall_facts",
-        "description": "Retrieve all stored personal facts from long-term memory, optionally filtered by category.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "category": {"type": "string", "description": "Optional category filter"},
-            },
-        },
+        "description": "Retrieve all stored personal facts from long-term memory.",
+        "parameters": {"type": "object", "properties": {"category": {"type": "string"}}},
     },
     {
         "type": "function",
@@ -431,35 +491,31 @@ CUSTOM_TOOL_DECLARATIONS = [
         "description": "Delete a stored fact from long-term memory by key.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "key": {"type": "string", "description": "Exact key of the fact to remove"},
-            },
+            "properties": {"key": {"type": "string"}},
             "required": ["key"],
         },
     },
     {
         "type": "function",
         "name": "search_memory",
-        "description": "Search across all stored facts, tasks, notes, and past conversation messages for a keyword or topic.",
+        "description": "Search across stored facts, tasks, notes, and past messages.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Keyword or phrase to search for"},
-            },
+            "properties": {"query": {"type": "string"}},
             "required": ["query"],
         },
     },
     {
         "type": "function",
         "name": "add_task",
-        "description": "Add a personal task, to-do item, or reminder for the user.",
+        "description": "Add a personal task or to-do item.",
         "parameters": {
             "type": "object",
             "properties": {
-                "title": {"type": "string", "description": "Clear, concise task title"},
-                "due_date": {"type": "string", "description": "Optional due date or time (e.g. '2026-12-25' or 'מחר 10:00')"},
-                "priority": {"type": "string", "description": "Priority: low, medium, or high"},
-                "notes": {"type": "string", "description": "Optional extra details"},
+                "title": {"type": "string"},
+                "due_date": {"type": "string"},
+                "priority": {"type": "string", "description": "low, medium, or high"},
+                "notes": {"type": "string"},
             },
             "required": ["title"],
         },
@@ -467,48 +523,39 @@ CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
         "name": "list_tasks",
-        "description": "List the user's personal tasks.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "status": {"type": "string", "description": "Filter by 'pending', 'done', or 'all' (default 'pending')"},
-            },
-        },
+        "description": "List the user's tasks.",
+        "parameters": {"type": "object", "properties": {"status": {"type": "string"}}},
     },
     {
         "type": "function",
         "name": "complete_task",
-        "description": "Mark a task as completed by its numeric ID.",
+        "description": "Mark a task completed by numeric ID.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "task_id": {"type": "integer", "description": "The numeric ID of the task"},
-            },
+            "properties": {"task_id": {"type": "integer"}},
             "required": ["task_id"],
         },
     },
     {
         "type": "function",
         "name": "delete_task",
-        "description": "Permanently delete a task by its numeric ID.",
+        "description": "Delete a task by numeric ID.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "task_id": {"type": "integer", "description": "The numeric ID of the task"},
-            },
+            "properties": {"task_id": {"type": "integer"}},
             "required": ["task_id"],
         },
     },
     {
         "type": "function",
         "name": "save_note",
-        "description": "Save a personal note, idea, summary, or draft into the user's notebook.",
+        "description": "Save a personal note or draft.",
         "parameters": {
             "type": "object",
             "properties": {
-                "title": {"type": "string", "description": "Short title for the note"},
-                "content": {"type": "string", "description": "Full text content of the note"},
-                "tags": {"type": "string", "description": "Optional comma-separated tags"},
+                "title": {"type": "string"},
+                "content": {"type": "string"},
+                "tags": {"type": "string"},
             },
             "required": ["title", "content"],
         },
@@ -516,36 +563,29 @@ CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
         "name": "search_notes",
-        "description": "List or search saved personal notes by keyword.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Optional keyword to filter notes"},
-            },
-        },
+        "description": "List or search saved notes.",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}}},
     },
     {
         "type": "function",
         "name": "delete_note",
-        "description": "Delete a saved note by its numeric ID.",
+        "description": "Delete a note by numeric ID.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "note_id": {"type": "integer", "description": "The numeric ID of the note"},
-            },
+            "properties": {"note_id": {"type": "integer"}},
             "required": ["note_id"],
         },
     },
     {
         "type": "function",
         "name": "schedule_reminder",
-        "description": "Schedule a timed proactive reminder alert (sent to Telegram/Web when due). Provide either minutes_from_now or an ISO run_at datetime.",
+        "description": "Schedule a timed proactive reminder alert (sent to Telegram/WhatsApp/Web).",
         "parameters": {
             "type": "object",
             "properties": {
-                "message": {"type": "string", "description": "What to remind the user about"},
-                "minutes_from_now": {"type": "integer", "description": "Optional number of minutes from now (e.g. 15)"},
-                "run_at": {"type": "string", "description": "Optional local ISO datetime, e.g. '2026-12-21T09:00:00'"},
+                "message": {"type": "string"},
+                "minutes_from_now": {"type": "integer"},
+                "run_at": {"type": "string", "description": "Optional ISO datetime YYYY-MM-DDTHH:MM:SS"},
             },
             "required": ["message"],
         },
@@ -554,40 +594,33 @@ CUSTOM_TOOL_DECLARATIONS = [
         "type": "function",
         "name": "list_reminders",
         "description": "List scheduled reminders.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "status": {"type": "string", "description": "Filter by 'pending', 'sent', or 'all'"},
-            },
-        },
+        "parameters": {"type": "object", "properties": {"status": {"type": "string"}}},
     },
     {
         "type": "function",
         "name": "get_current_datetime",
-        "description": "Return the current local date, time, day of week, and timezone.",
+        "description": "Return the current local date, time, and day of week.",
         "parameters": {"type": "object", "properties": {}},
     },
     {
         "type": "function",
         "name": "calculate",
-        "description": "Evaluate a math expression safely (supports +, -, *, /, **, sqrt, sin, cos, log, pi, e, etc.).",
+        "description": "Evaluate a math expression safely.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "expression": {"type": "string", "description": "Math expression, e.g. 'sqrt(144) + 25 * 4'"},
-            },
+            "properties": {"expression": {"type": "string"}},
             "required": ["expression"],
         },
     },
     {
         "type": "function",
         "name": "web_search",
-        "description": "Search the live web for up-to-date information, news, prices, or facts. Returns titles, URLs, and snippets.",
+        "description": "Search the live web for up-to-date information, news, prices, or facts.",
         "parameters": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Search query"},
-                "max_results": {"type": "integer", "description": "Number of results (default 5)"},
+                "query": {"type": "string"},
+                "max_results": {"type": "integer"},
             },
             "required": ["query"],
         },
@@ -595,56 +628,78 @@ CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
         "name": "fetch_webpage",
-        "description": "Fetch and extract readable text content from a webpage URL.",
+        "description": "Fetch and extract readable text from a URL.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "url": {"type": "string", "description": "Full URL starting with http:// or https://"},
-            },
+            "properties": {"url": {"type": "string"}},
             "required": ["url"],
         },
     },
     {
         "type": "function",
         "name": "list_workspace_files",
-        "description": "List all files saved in the personal agent's local workspace folder.",
+        "description": "List files in the user's personal workspace.",
         "parameters": {"type": "object", "properties": {}},
     },
     {
         "type": "function",
         "name": "read_workspace_file",
-        "description": "Read a text file from the personal agent's local workspace folder.",
+        "description": "Read a text file from the user's workspace.",
         "parameters": {
             "type": "object",
-            "properties": {
-                "filename": {"type": "string", "description": "Relative path inside workspace, e.g. 'plan.md'"},
-            },
+            "properties": {"filename": {"type": "string"}},
             "required": ["filename"],
         },
     },
     {
         "type": "function",
         "name": "write_workspace_file",
-        "description": "Create or overwrite a text file in the personal agent's local workspace folder.",
+        "description": "Write a text file into the user's workspace.",
         "parameters": {
             "type": "object",
             "properties": {
-                "filename": {"type": "string", "description": "Relative path inside workspace, e.g. 'draft.txt'"},
-                "content": {"type": "string", "description": "File contents to write"},
+                "filename": {"type": "string"},
+                "content": {"type": "string"},
             },
             "required": ["filename", "content"],
         },
     },
     {
         "type": "function",
-        "name": "create_website",
-        "description": "Build and publish a complete, modern, responsive single-file HTML/CSS/JS website hosted live at /sites/<slug>. Always write rich, polished CSS (modern typography, gradients, animations, responsive layout, RTL for Hebrew) and return the clickable /sites/<slug> link to the user.",
+        "name": "export_file",
+        "description": "Create a downloadable file (e.g. report.md, data.csv, script.py, config.json, page.html) and return its download URL.",
         "parameters": {
             "type": "object",
             "properties": {
-                "slug": {"type": "string", "description": "Short English URL slug, e.g. 'fitness-studio' or 'my-portfolio'"},
-                "title": {"type": "string", "description": "Human-readable website title"},
-                "html_code": {"type": "string", "description": "Complete self-contained HTML5 document including <style> and optional <script>"},
+                "filename": {"type": "string", "description": "Filename with extension, e.g. 'plan.md' or 'script.py'"},
+                "content": {"type": "string", "description": "Full content of the file"},
+            },
+            "required": ["filename", "content"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "generate_image",
+        "description": "Generate an AI image from a detailed visual prompt and return its live URL to display in chat.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string", "description": "Detailed English or Hebrew description of the image to generate"},
+                "aspect_ratio": {"type": "string", "description": "Aspect ratio: 1:1, 16:9, 9:16, 4:3, or 3:4"},
+            },
+            "required": ["prompt"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "create_website",
+        "description": "Build and publish a complete, modern, responsive single-file HTML/CSS/JS website hosted live at /sites/<uid>/<slug>. Return the clickable link to the user.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "slug": {"type": "string", "description": "Short English URL slug, e.g. 'fitness-studio'"},
+                "title": {"type": "string", "description": "Website title"},
+                "html_code": {"type": "string", "description": "Complete self-contained HTML5 document"},
             },
             "required": ["slug", "title", "html_code"],
         },
@@ -652,7 +707,7 @@ CUSTOM_TOOL_DECLARATIONS = [
     {
         "type": "function",
         "name": "list_websites",
-        "description": "List all live websites created by the agent and their URLs.",
+        "description": "List all live websites created by the user.",
         "parameters": {"type": "object", "properties": {}},
     },
 ]

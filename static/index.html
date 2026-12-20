@@ -1,18 +1,63 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-theme="dark" data-accent="ironman">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nova · Personal AI Agent</title>
+  <title>Jarvis · Personal AI OS</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Animated Ambient Background -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Auth Overlay (Login / Sign Up) -->
+  <section class="auth-screen hidden" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="/static/favicon.svg" alt="Jarvis Helmet" />
+      </div>
+      <h1 class="auth-title">Jarvis AI</h1>
+      <p class="auth-subtitle">הסוכן האישי שלך — זיכרון, יצירה, קוד, אתרים ותזכורות</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-mode="login">התחברות</button>
+        <button type="button" class="auth-tab" data-mode="register">יצירת חשבון</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <div class="field hidden" id="displayNameField">
+          <label>שם לתצוגה</label>
+          <input type="text" id="authDisplayName" placeholder="איך לקרוא לך?" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label>שם משתמש</label>
+          <input type="text" id="authUsername" placeholder="למשל: yeuda" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>סיסמה</label>
+          <input type="password" id="authPassword" placeholder="לפחות 4 תווים" required autocomplete="current-password" />
+        </div>
+        <label class="remember-row">
+          <input type="checkbox" id="authRemember" checked />
+          <span>זכור אותי במכשיר זה (30 יום)</span>
+        </label>
+        <div class="auth-error hidden" id="authError"></div>
+        <button type="submit" class="btn-primary auth-submit" id="authSubmitBtn">כניסה למערכת</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main App Shell -->
+  <div class="app-shell hidden" id="appShell">
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
@@ -21,18 +66,19 @@
             <img src="/static/favicon.svg" alt="Agent Helmet" class="helmet-img" />
           </div>
           <div>
-            <h1 id="agentNameTitle">Nova</h1>
-            <span class="brand-sub">Personal AI Agent</span>
+            <h1 id="agentNameTitle">Jarvis</h1>
+            <span class="brand-sub" id="userGreeting">Personal AI OS</span>
           </div>
         </div>
         <button class="btn-new-chat" id="newChatBtn" title="שיחה חדשה">+ שיחה</button>
       </div>
 
       <nav class="sidebar-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="chats">שיחות</button>
-        <button class="tab-btn" data-tab="memory">זיכרון <span class="badge" id="memoryCount">0</span></button>
-        <button class="tab-btn" data-tab="tasks">משימות <span class="badge" id="tasksCount">0</span></button>
-        <button class="tab-btn" data-tab="notes">פתקים <span class="badge" id="notesCount">0</span></button>
+        <button class="tab-btn active" data-tab="chats" title="שיחות">💬</button>
+        <button class="tab-btn" data-tab="memory" title="זיכרון">🧠 <span class="badge" id="memoryCount">0</span></button>
+        <button class="tab-btn" data-tab="tasks" title="משימות ותזכורות">✅ <span class="badge" id="tasksCount">0</span></button>
+        <button class="tab-btn" data-tab="notes" title="פתקים">📝 <span class="badge" id="notesCount">0</span></button>
+        <button class="tab-btn" data-tab="sites" title="האתרים שלי">🎨 <span class="badge" id="sitesCount">0</span></button>
       </nav>
 
       <!-- Chats Panel -->
@@ -44,7 +90,7 @@
       <div class="sidebar-panel" id="panel-memory">
         <form class="quick-add" id="addFactForm">
           <input type="text" id="factKey" placeholder="מפתח (למשל: name, goal)" required />
-          <input type="text" id="factValue" placeholder="ערך לזכור..." required />
+          <input type="text" id="factValue" placeholder="מה לזכור עליך..." required />
           <div class="quick-add-row">
             <select id="factCategory">
               <option value="profile">פרופיל</option>
@@ -59,7 +105,7 @@
         <div class="list-container" id="memoryList"></div>
       </div>
 
-      <!-- Tasks Panel -->
+      <!-- Tasks & Reminders Panel -->
       <div class="sidebar-panel" id="panel-tasks">
         <form class="quick-add" id="addTaskForm">
           <input type="text" id="taskTitle" placeholder="משימה חדשה..." required />
@@ -69,7 +115,7 @@
               <option value="medium" selected>רגיל</option>
               <option value="low">נמוך</option>
             </select>
-            <input type="text" id="taskDue" placeholder="תאריך יעד (אופציונלי)" />
+            <input type="text" id="taskDue" placeholder="יעד (אופציונלי)" />
             <button type="submit">הוסף</button>
           </div>
         </form>
@@ -85,30 +131,56 @@
         </form>
         <div class="list-container" id="notesList"></div>
       </div>
+
+      <!-- My Websites Studio Panel -->
+      <div class="sidebar-panel" id="panel-sites">
+        <div class="studio-hint">אתרים מעוצבים שהסוכן בנה עבורך — לחץ לתצוגה חיה</div>
+        <div class="list-container" id="sitesList"></div>
+      </div>
+
+      <!-- Sidebar Footer: User Account Pill -->
+      <div class="sidebar-footer">
+        <button class="user-profile-btn" id="openPersonalAreaBtn" type="button">
+          <span class="user-avatar" id="userAvatarLetter">Y</span>
+          <div class="user-meta">
+            <strong id="sidebarUserName">משתמש</strong>
+            <span>אזור אישי והגדרות ⚙</span>
+          </div>
+        </button>
+      </div>
     </aside>
 
     <!-- Main Chat Area -->
     <main class="main-area">
       <header class="topbar">
-        <button class="icon-btn mobile-only" id="toggleSidebarBtn" title="תפריט">☰</button>
+        <div class="topbar-right">
+          <button class="icon-btn mobile-only" id="toggleSidebarBtn" title="תפריט">☰</button>
+          <div class="mode-pills" id="modePills">
+            <button class="mode-pill active" data-mode="assistant">✦ עוזר</button>
+            <button class="mode-pill" data-mode="coder">💻 קוד</button>
+            <button class="mode-pill" data-mode="designer">🎨 אתרים</button>
+            <button class="mode-pill" data-mode="research">🔬 מחקר</button>
+            <button class="mode-pill" data-mode="creative">✨ Muse</button>
+          </div>
+        </div>
+
         <div class="controls-group">
-          <select id="modelSelect" class="pill-select" title="מודל"></select>
+          <select id="modelSelect" class="pill-select" title="מודל AI"></select>
           <select id="thinkingSelect" class="pill-select" title="עומק חשיבה">
-            <option value="minimal">חשיבה: מהירה</option>
-            <option value="low" selected>חשיבה: מאוזנת</option>
-            <option value="medium">חשיבה: עמוקה</option>
-            <option value="high">חשיבה: מקסימלית</option>
+            <option value="minimal">מהיר</option>
+            <option value="low" selected>מאוזן</option>
+            <option value="medium">עמוק</option>
+            <option value="high">מקסימלי</option>
           </select>
-          <label class="toggle-pill" title="חיפוש חי באינטרנט וקריאת קישורים">
+          <label class="toggle-pill" title="חיפוש חי באינטרנט">
             <input type="checkbox" id="webSearchToggle" checked />
-            <span>🌐 חיפוש ברשת</span>
+            <span>🌐 רשת</span>
           </label>
-          <label class="toggle-pill" title="הרצת קוד Python בענן">
-            <input type="checkbox" id="codeExecToggle" />
-            <span>🐍 הרצת קוד</span>
-          </label>
-          <button class="channels-btn" id="openChannelsBtn" type="button" title="חיבורי טלגרם ווואטסאפ">
-            📡 חיבורים <span class="status-dot" id="channelsDot"></span>
+          <button class="icon-pill-btn" id="themeToggleBtn" type="button" title="מצב יום / לילה">☀️</button>
+          <button class="icon-pill-btn" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
+          <button class="icon-pill-btn" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
+          <button class="channels-btn" id="openChannelsBtn" type="button" title="טלגרם ווואטסאפ">
+            📡 <span class="status-dot" id="channelsDot"></span>
           </button>
         </div>
       </header>
@@ -118,24 +190,24 @@
           <div class="welcome-orb helmet-hero">
             <img src="/static/favicon.svg" alt="Agent Helmet" class="helmet-hero-img" />
           </div>
-          <h2>היי, אני <span id="welcomeAgentName">Nova</span></h2>
-          <p>הסוכן האישי שלך. אני זוכר מה חשוב לך, מנהל משימות ופתקים, מחפש מידע עדכני ברשת ועוזר לך לבצע דברים באמת.</p>
+          <h2>היי <span id="welcomeUserName"></span>, אני <span id="welcomeAgentName">Jarvis</span></h2>
+          <p>הסוכן האישי החכם שלך — יוצר אתרים ותמונות, זוכר אותך, מנהל משימות ותזכורות, ומתחבר למודלים שלך.</p>
           <div class="starter-grid">
-            <button class="starter-card" data-prompt="בוא נכיר! תשאל אותי 3 שאלות קצרות עליי ושמור את התשובות בזיכרון האישי שלך.">
-              <strong>🧠 הכרות וזיכרון אישי</strong>
-              <span>למד את Nova מי אתה ומה המטרות שלך</span>
+            <button class="starter-card" data-prompt="בנה לי אתר תדמית מודרני ומרהיב בעברית לסטודיו פיתוח AI עם אנימציות, עיצוב יוקרתי ותפריט ניווט.">
+              <strong>🎨 בנה לי אתר מעוצב חי</strong>
+              <span>HTML/CSS/JS מודרני עם קישור חי לשיתוף</span>
             </button>
-            <button class="starter-card" data-prompt="חפש באינטרנט מה החדשות הכי מעניינות בעולם ה-AI השבוע וסכם לי ב-5 נקודות חדות.">
+            <button class="starter-card" data-prompt="צור לי תמונה קולנועית של עיר עתידנית זוהרת בלילה בסגנון סייברפאנק אולטרה-חד.">
+              <strong>🖼️ גנרט תמונה ב-AI</strong>
+              <span>יצירת תמונות ישירות בתוך הצ'אט</span>
+            </button>
+            <button class="starter-card" data-prompt="תוסיף לי משימה לסיים את הפרויקט היום ותזכיר לי בעוד 30 דקות לבדוק התקדמות.">
+              <strong>⏰ משימות ותזכורות חכמות</strong>
+              <span>שמירה + שליחת התראות לטלגרם ולוואטסאפ</span>
+            </button>
+            <button class="starter-card" data-prompt="חפש באינטרנט מה הדברים הכי מעניינים שקרו השבוע בעולם ה-AI וסכם ב-5 נקודות חדות.">
               <strong>🌐 חיפוש חי ברשת</strong>
-              <span>מידע עדכני בזמן אמת מגוגל</span>
-            </button>
-            <button class="starter-card" data-prompt="תעזור לי לארגן את המשימות שלי לשבוע הקרוב ותוסיף אותן לרשימת המשימות.">
-              <strong>✅ ניהול משימות ותזכורות</strong>
-              <span>ארגון חכם ישירות לסיידבר שלך</span>
-            </button>
-            <button class="starter-card" data-prompt="כתוב לי קובץ Python נקי ב-workspace שמנתח נתונים ושמור אותו בשם analyzer.py">
-              <strong>💻 כתיבת קוד וקבצים</strong>
-              <span>יצירת קבצים, פתקים ופתרון בעיות</span>
+              <span>מידע עדכני בזמן אמת ומקורות</span>
             </button>
           </div>
         </div>
@@ -148,62 +220,161 @@
           <button id="removeAttachmentBtn" type="button">✕</button>
         </div>
         <form class="composer" id="chatForm">
-          <label class="icon-btn attach-btn" title="צרף תמונה או קובץ">
+          <label class="icon-btn" title="צרף תמונה או קובץ">
             📎
             <input type="file" id="fileInput" hidden accept="image/*,.txt,.md,.py,.js,.ts,.json,.csv,.html,.css" />
           </label>
+          <button type="button" class="icon-btn" id="voiceBtn" title="דיבור קולי (מיקרופון)">🎙️</button>
+          <button type="button" class="icon-btn" id="quickImgBtn" title="צור תמונה">🖼️</button>
           <textarea
             id="messageInput"
             rows="1"
-            placeholder="שאל כל דבר, בקש לזכור משהו, או זרוק קישור..."
+            placeholder="דבר איתי, בקש לבנות אתר, ליצור תמונה, לשמור משימה או תזכורת..."
             autocomplete="off"
           ></textarea>
           <button type="submit" class="send-btn" id="sendBtn" title="שלח">↑</button>
         </form>
-        <div class="composer-hint">Enter לשליחה · Shift+Enter לשורה חדשה · מופעל ע״י Gemini 4</div>
+        <div class="composer-hint">Enter לשליחה · Shift+Enter לשורה חדשה · Ctrl+K לפקודות מהירות</div>
       </footer>
     </main>
   </div>
 
-  <!-- Channels & Integrations Modal -->
+  <!-- Personal Area & Deep Settings Modal -->
+  <div class="modal-backdrop hidden" id="personalModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>⚙️ אזור אישי והגדרות הסוכן</h3>
+        <button class="icon-btn" id="closePersonalBtn" type="button">✕</button>
+      </div>
+      <div class="modal-subtabs">
+        <button class="subtab active" data-sub="identity">🤖 אישיות וזהות</button>
+        <button class="subtab" data-sub="apikeys">🔑 מפתחות API (BYOK)</button>
+        <button class="subtab" data-sub="appearance">🎨 עיצוב ותדרוך יומי</button>
+        <button class="subtab" data-sub="account">📊 סטטיסטיקות וחשבון</button>
+      </div>
+      <form id="personalSettingsForm" class="modal-body">
+        <!-- Identity -->
+        <div class="subpanel active" id="sub-identity">
+          <div class="field">
+            <label>שם הסוכן האישי שלך</label>
+            <input type="text" id="setAgentName" placeholder="Jarvis / Nova / Friday..." />
+          </div>
+          <div class="field">
+            <label>סגנון ואופי התשובות</label>
+            <select id="setPersonality">
+              <option value="direct">⚡ חד, ישיר ופרקטי (ברירת מחדל)</option>
+              <option value="warm">💫 חם, אישי ותומך (בסגנון Dot)</option>
+              <option value="grok">🔥 שנון, חד ועוקצני (בסגנון Grok)</option>
+              <option value="muse">✨ יצירתי ומעורר השראה (בסגנון Meta Muse)</option>
+              <option value="academic">📚 מעמיק, אנליטי ומסודר</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>הנחיות אישיות קבועות לסוכן (Custom Instructions)</label>
+            <textarea id="setCustomInstructions" rows="4" placeholder="למשל: תמיד תענה לי בקצרה, תן דוגמאות קוד ב-Python, תפנה אליי בשם הפרטי שלי..."></textarea>
+          </div>
+        </div>
+
+        <!-- BYOK API Keys -->
+        <div class="subpanel" id="sub-apikeys">
+          <p class="ch-desc">חבר מפתח API פרטי שלך (גוגל, אנתרופיק Claude, או OpenAI GPT) כדי להשתמש בחשבון המשולם שלך ובכל המודלים המתקדמים:</p>
+          <div class="field">
+            <label>Google Gemini API Key <span class="key-status" id="statusGeminiKey"></span></label>
+            <input type="password" id="setGeminiKey" placeholder="הדבק מפתח Gemini חדש (השאר ריק לשמירת הקיים)" />
+          </div>
+          <div class="field">
+            <label>Anthropic Claude API Key <span class="key-status" id="statusAnthropicKey"></span></label>
+            <input type="password" id="setAnthropicKey" placeholder="sk-ant-..." />
+          </div>
+          <div class="field">
+            <label>OpenAI API Key <span class="key-status" id="statusOpenaiKey"></span></label>
+            <input type="password" id="setOpenaiKey" placeholder="sk-..." />
+          </div>
+        </div>
+
+        <!-- Appearance & Daily Briefing -->
+        <div class="subpanel" id="sub-appearance">
+          <div class="field">
+            <label>מצב תצוגה</label>
+            <div class="theme-switch-row">
+              <button type="button" class="choice-chip" data-theme-choice="dark">🌙 מצב לילה</button>
+              <button type="button" class="choice-chip" data-theme-choice="light">☀️ מצב יום</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>ערכת צבעי דגש</label>
+            <div class="accent-grid">
+              <button type="button" class="accent-swatch" data-accent-choice="ironman" style="--sw:#ef4444;--sw2:#f59e0b">Iron Man</button>
+              <button type="button" class="accent-swatch" data-accent-choice="jarvis" style="--sw:#38bdf8;--sw2:#6366f1">Jarvis Cyan</button>
+              <button type="button" class="accent-swatch" data-accent-choice="cyber" style="--sw:#a855f7;--sw2:#ec4899">Cyber Purple</button>
+              <button type="button" class="accent-swatch" data-accent-choice="emerald" style="--sw:#10b981;--sw2:#06b6d4">Emerald</button>
+              <button type="button" class="accent-swatch" data-accent-choice="mono" style="--sw:#e2e8f0;--sw2:#94a3b8">Minimal</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="remember-row">
+              <input type="checkbox" id="setBriefingEnabled" />
+              <span>☀️ הפעל תדרוך בוקר אוטומטי (נשלח לטלגרם/וואטסאפ/ווב)</span>
+            </label>
+            <input type="time" id="setBriefingHour" value="08:00" style="max-width:160px;margin-top:6px" />
+          </div>
+        </div>
+
+        <!-- Account & Stats -->
+        <div class="subpanel" id="sub-account">
+          <div class="stats-grid" id="userStatsGrid"></div>
+          <div class="danger-zone">
+            <button type="button" class="btn-outline" id="clearMemoryBtn">🗑️ נקה את כל הזיכרון האישי שלי</button>
+            <button type="button" class="btn-danger" id="logoutBtn">🚪 התנתק מהחשבון</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn-primary">💾 שמור את כל ההגדרות</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Channels Modal -->
   <div class="modal-backdrop hidden" id="channelsModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>📡 חיבורים וערוצי תקשורת</h3>
+        <h3>📡 חיבורים, טלגרם, וואטסאפ ו-Keep-Alive</h3>
         <button class="icon-btn" id="closeChannelsBtn" type="button">✕</button>
       </div>
       <div class="modal-body">
-        <!-- Telegram -->
+        <div class="channel-box">
+          <div class="channel-head">
+            <strong>⚡ שמירה ער בענן (Render Keep-Alive)</strong>
+            <span class="ch-badge ok" id="keepAliveBadge">מופעל אוטומטית</span>
+          </div>
+          <p class="ch-desc">השרת שולח פינג עצמי אוטומטי כל 9 דקות אל <code>RENDER_EXTERNAL_URL/health</code> כדי שלא יירדם.</p>
+        </div>
         <div class="channel-box">
           <div class="channel-head">
             <strong>✈️ טלגרם (Telegram Bot)</strong>
             <span class="ch-badge" id="tgStatusBadge">לא מחובר</span>
           </div>
-          <p class="ch-desc">עובד מיידית מהמחשב בלי שרת חיצוני! פתח את <code>@BotFather</code> בטלגרם, שלח <code>/newbot</code>, והדבק כאן את הטוקן:</p>
+          <p class="ch-desc">פתח את <code>@BotFather</code> ← שלח <code>/newbot</code> ← הדבק את הטוקן:</p>
           <form id="tgConfigForm" class="ch-form">
-            <input type="password" id="tgTokenInput" placeholder="Bot Token (למשל: 123456:ABC-DEF...)" />
-            <input type="text" id="tgAllowedInput" placeholder="מזהי משתמש מורשים (אופציונלי, מופרד בפסיק)" />
+            <input type="password" id="tgTokenInput" placeholder="Bot Token (123456:ABC...)" />
+            <input type="text" id="tgAllowedInput" placeholder="מזהי משתמש מורשים (אופציונלי)" />
             <button type="submit">חבר טלגרם עכשיו</button>
           </form>
         </div>
-
-        <!-- WhatsApp -->
         <div class="channel-box">
           <div class="channel-head">
-            <strong>💬 וואטסאפ (Twilio Sandbox / Meta Cloud API)</strong>
-            <span class="ch-badge" id="waStatusBadge">לא מוגדר</span>
+            <strong>💬 וואטסאפ (Twilio / Meta Cloud)</strong>
+            <span class="ch-badge" id="waStatusBadge">Webhook מוכן</span>
           </div>
-          <p class="ch-desc">
-            השרת כבר מוכן עם שני Webhooks:<br />
-            • Twilio Sandbox: <code>/webhook/whatsapp/twilio</code><br />
-            • Meta Cloud API: <code>/webhook/whatsapp</code>
-          </p>
+          <p class="ch-desc">Webhooks: <code>/webhook/whatsapp/twilio</code> · <code>/webhook/whatsapp</code></p>
           <form id="waConfigForm" class="ch-form">
-            <input type="text" id="waTwilioSid" placeholder="Twilio Account SID (אופציונלי)" />
-            <input type="password" id="waTwilioToken" placeholder="Twilio Auth Token (אופציונלי)" />
-            <input type="password" id="waMetaToken" placeholder="Meta WhatsApp Access Token (אופציונלי)" />
-            <input type="text" id="waMetaPhoneId" placeholder="Meta Phone Number ID (אופציונלי)" />
-            <input type="text" id="waAllowedNums" placeholder="מספרים מורשים (אופציונלי, למשל 972501234567)" />
+            <input type="text" id="waTwilioSid" placeholder="Twilio Account SID" />
+            <input type="password" id="waTwilioToken" placeholder="Twilio Auth Token" />
+            <input type="password" id="waMetaToken" placeholder="Meta WhatsApp Access Token" />
+            <input type="text" id="waMetaPhoneId" placeholder="Meta Phone Number ID" />
+            <input type="text" id="waAllowedNums" placeholder="מספרים מורשים (למשל 972501234567)" />
             <button type="submit">שמור הגדרות וואטסאפ</button>
           </form>
         </div>
@@ -211,7 +382,28 @@
     </div>
   </div>
 
-  <!-- Toast Alerts -->
+  <!-- Live Website Preview Modal -->
+  <div class="modal-backdrop hidden" id="sitePreviewModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="sitePreviewTitle">🎨 תצוגה חיה</h3>
+        <div class="preview-actions">
+          <a id="sitePreviewOpenLink" href="#" target="_blank" class="btn-outline">פתח בטאב חדש ↗</a>
+          <button class="icon-btn" id="closeSitePreviewBtn" type="button">✕</button>
+        </div>
+      </div>
+      <iframe id="sitePreviewFrame" class="site-iframe"></iframe>
+    </div>
+  </div>
+
+  <!-- Ctrl+K Command Palette -->
+  <div class="modal-backdrop hidden" id="cmdPaletteModal">
+    <div class="modal-card cmd-card">
+      <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="חפש פקודה מהירה... (מצב יום, שיחה חדשה, אזור אישי, ייצוא...)" />
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
