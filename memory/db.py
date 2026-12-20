@@ -148,6 +148,7 @@ def init_db() -> None:
 
         # Safe migrations for pre-existing databases
         _ensure_column(conn, "users", "recovery_hash", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "user_settings", "avatar_hero", "TEXT NOT NULL DEFAULT 'stark'")
         _ensure_column(conn, "sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
         _ensure_column(conn, "facts", "category", "TEXT NOT NULL DEFAULT 'general'")
         _ensure_column(conn, "facts", "user_id", "INTEGER NOT NULL DEFAULT 1")
@@ -294,6 +295,7 @@ def update_user_settings(user_id: int, updates: dict[str, Any]) -> dict:
         "default_mode",
         "theme_mode",
         "accent_theme",
+        "avatar_hero",
         "gemini_api_key",
         "anthropic_api_key",
         "openai_api_key",
@@ -469,6 +471,19 @@ def get_recent_messages(session_id: str, limit: int = 100) -> list[dict]:
                 item["meta"] = None
         result.append(item)
     return result
+
+
+def delete_message(message_id: int, user_id: int) -> bool:
+    with _get_conn() as conn:
+        row = conn.execute(
+            "SELECT m.id FROM messages m JOIN sessions s ON s.id = m.session_id WHERE m.id = ? AND s.user_id = ?",
+            (message_id, user_id),
+        ).fetchone()
+        if not row:
+            return False
+        cur = conn.execute("DELETE FROM messages WHERE id = ?", (message_id,))
+        conn.commit()
+        return cur.rowcount > 0
 
 
 # --- Facts (Long-Term Personal Memory) ---

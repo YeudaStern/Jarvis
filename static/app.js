@@ -32,8 +32,12 @@ const state = {
   models: [],
   sessionId: null,
   mode: "assistant",
+  avatarHero: "stark",
   authMode: "login",
   isStreaming: false,
+  abortController: null,
+  replyToText: "",
+  activeActionMsg: null,
   attachedFile: null,
 };
 
@@ -66,8 +70,10 @@ const el = {
 
   sidebar: document.getElementById("sidebar"),
   sidebarBackdrop: document.getElementById("sidebarBackdrop"),
-  toggleSidebarBtn: document.getElementById("toggleSidebarBtn"),
   closeSidebarBtn: document.getElementById("closeSidebarBtn"),
+  topHelmetBtn: document.getElementById("topHelmetBtn"),
+  topHelmetStage: document.getElementById("topHelmetStage"),
+  helmetPopover: document.getElementById("helmetPopover"),
   agentNameTitle: document.getElementById("agentNameTitle"),
   welcomeAgentName: document.getElementById("welcomeAgentName"),
   welcomeUserName: document.getElementById("welcomeUserName"),
@@ -87,8 +93,9 @@ const el = {
   thinkingOptionsList: document.getElementById("thinkingOptionsList"),
   modeOptionsList: document.getElementById("modeOptionsList"),
   webSearchToggle: document.getElementById("webSearchToggle"),
-  themeToggleBtn: document.getElementById("themeToggleBtn"),
-  themeIconSvg: document.getElementById("themeIconSvg"),
+  replyPreview: document.getElementById("replyPreview"),
+  replyPreviewText: document.getElementById("replyPreviewText"),
+  cancelReplyBtn: document.getElementById("cancelReplyBtn"),
   messagesViewport: document.getElementById("messagesViewport"),
   welcomeScreen: document.getElementById("welcomeScreen"),
   messagesList: document.getElementById("messagesList"),
@@ -131,9 +138,21 @@ function scrollToBottom() {
   el.messagesViewport.scrollTop = el.messagesViewport.scrollHeight;
 }
 
-// --- Mobile Drawer Controls ---
+// --- Living Iron Man Mark 85 Helmet & Mobile Drawer + Edge Swipe ---
+
+function renderTopHelmet() {
+  if (el.topHelmetStage && window.renderAnimatedHelmet) {
+    el.topHelmetStage.innerHTML = window.renderAnimatedHelmet(state.avatarHero || "stark");
+  }
+}
+
+function setHelmetThinking(active) {
+  if (!el.topHelmetStage) return;
+  el.topHelmetStage.classList.toggle("is-thinking", Boolean(active));
+}
 
 function openSidebar() {
+  closeAllPopovers();
   el.sidebar.classList.add("open");
   el.sidebarBackdrop.classList.remove("hidden");
 }
@@ -143,16 +162,58 @@ function closeSidebar() {
   el.sidebarBackdrop.classList.add("hidden");
 }
 
-el.toggleSidebarBtn.addEventListener("click", openSidebar);
 el.closeSidebarBtn.addEventListener("click", closeSidebar);
 el.sidebarBackdrop.addEventListener("click", closeSidebar);
+
+// Edge Swipe Gesture to Open/Close Sidebar Drawer
+let edgeStartX = 0;
+let edgeStartY = 0;
+let edgeSwiping = false;
+document.addEventListener("touchstart", (e) => {
+  if (!e.touches.length) return;
+  const t = e.touches[0];
+  edgeStartX = t.clientX;
+  edgeStartY = t.clientY;
+  const fromRightEdge = edgeStartX >= window.innerWidth - 38;
+  const fromLeftEdge = edgeStartX <= 38;
+  edgeSwiping = fromRightEdge || fromLeftEdge || el.sidebar.classList.contains("open");
+}, { passive: true });
+
+document.addEventListener("touchend", (e) => {
+  if (!edgeSwiping || !e.changedTouches.length) return;
+  edgeSwiping = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - edgeStartX;
+  const dy = Math.abs(t.clientY - edgeStartY);
+  if (dy > 70) return;
+  if (!el.sidebar.classList.contains("open")) {
+    if ((edgeStartX >= window.innerWidth - 38 && dx < -55) || (edgeStartX <= 38 && dx > 55)) {
+      openSidebar();
+    }
+  } else if (dx > 60) {
+    closeSidebar();
+  }
+}, { passive: true });
 
 // --- Custom Animated Liquid-Glass Popovers ---
 
 function closeAllPopovers() {
+  el.helmetPopover.classList.add("hidden");
   el.modelPopover.classList.add("hidden");
   el.thinkingPopover.classList.add("hidden");
 }
+
+el.topHelmetBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isHidden = el.helmetPopover.classList.contains("hidden");
+  closeAllPopovers();
+  if (isHidden) el.helmetPopover.classList.remove("hidden");
+});
+
+document.getElementById("helmetNewChatBtn").addEventListener("click", () => { closeAllPopovers(); createNewSession(); });
+document.getElementById("helmetHistoryBtn").addEventListener("click", () => { closeAllPopovers(); openSidebar(); });
+document.getElementById("helmetChannelsBtn").addEventListener("click", () => { closeAllPopovers(); refreshChannelsStatus(); channelsModal.classList.remove("hidden"); });
+document.getElementById("helmetSettingsBtn").addEventListener("click", () => { closeAllPopovers(); openPersonalArea(); });
 
 el.modelTriggerBtn.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -399,7 +460,6 @@ function applyTheme(themeMode, accentTheme) {
   const accent = accentTheme || "ironman";
   document.documentElement.setAttribute("data-theme", mode);
   document.documentElement.setAttribute("data-accent", accent);
-  el.themeIconSvg.innerHTML = mode === "light" ? '<use href="#ico-moon"/>' : '<use href="#ico-sun"/>';
   localStorage.setItem("jarvis_theme", mode);
   localStorage.setItem("jarvis_accent", accent);
 }
@@ -407,6 +467,9 @@ function applyTheme(themeMode, accentTheme) {
 function applyUserSettings(settings, user) {
   state.settings = settings;
   state.user = user;
+  state.avatarHero = settings.avatar_hero || "stark";
+  renderTopHelmet();
+
   const aName = settings.agent_name || "Jarvis";
   el.agentNameTitle.textContent = aName;
   el.welcomeAgentName.textContent = aName;
@@ -641,9 +704,131 @@ function attachMessageActions(div, text) {
   div.appendChild(bar);
 }
 
+// --- Message Swipe-to-Reply & Long-Press / Right-Click Action Menu ---
+
+const msgActionModal = document.getElementById("msgActionModal");
+
+function setReplyTarget(text) {
+  const snippet = (text || "").replace(/\s+/g, " ").trim().slice(0, 110);
+  if (!snippet) return;
+  state.replyToText = snippet;
+  el.replyPreviewText.textContent = `↩️ משיב להודעה: "${snippet}${text.length > 110 ? "…" : ""}"`;
+  el.replyPreview.classList.remove("hidden");
+  el.messageInput.focus();
+}
+
+function clearReplyTarget() {
+  state.replyToText = "";
+  el.replyPreview.classList.add("hidden");
+}
+
+el.cancelReplyBtn.addEventListener("click", clearReplyTarget);
+
+function openMsgActionSheet(msgDiv, msgId, text) {
+  state.activeActionMsg = { div: msgDiv, id: msgId, text: text || "" };
+  msgActionModal.classList.remove("hidden");
+}
+
+msgActionModal.addEventListener("click", (e) => {
+  if (e.target === msgActionModal) msgActionModal.classList.add("hidden");
+});
+
+document.getElementById("actReplyBtn").addEventListener("click", () => {
+  if (state.activeActionMsg) setReplyTarget(state.activeActionMsg.text);
+  msgActionModal.classList.add("hidden");
+});
+document.getElementById("actCopyBtn").addEventListener("click", () => {
+  if (state.activeActionMsg) {
+    navigator.clipboard.writeText(state.activeActionMsg.text);
+    showToast("הטקסט הועתק!");
+  }
+  msgActionModal.classList.add("hidden");
+});
+document.getElementById("actResendBtn").addEventListener("click", () => {
+  if (state.activeActionMsg) {
+    el.messageInput.value = state.activeActionMsg.text;
+    el.messageInput.dispatchEvent(new Event("input"));
+    el.messageInput.focus();
+  }
+  msgActionModal.classList.add("hidden");
+});
+document.getElementById("actSelectBtn").addEventListener("click", () => {
+  if (state.activeActionMsg) {
+    const bubble = state.activeActionMsg.div.querySelector(".msg-bubble");
+    if (bubble) {
+      const range = document.createRange();
+      range.selectNodeContents(bubble);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+  msgActionModal.classList.add("hidden");
+});
+document.getElementById("actDeleteBtn").addEventListener("click", async () => {
+  const target = state.activeActionMsg;
+  msgActionModal.classList.add("hidden");
+  if (!target) return;
+  if (target.id) {
+    await fetch(`/api/messages/${target.id}`, { method: "DELETE" });
+  }
+  target.div.remove();
+  showToast("ההודעה נמחקה");
+});
+
+function wireMessageGestures(div, msgId, text) {
+  // Desktop right-click
+  div.addEventListener("contextmenu", (e) => {
+    if (window.getSelection().toString().trim()) return;
+    e.preventDefault();
+    openMsgActionSheet(div, msgId, text);
+  });
+
+  // Mobile swipe-to-reply + 500ms long-press
+  let startX = 0, startY = 0, holdTimer = null, moved = false;
+  div.addEventListener("touchstart", (e) => {
+    if (!e.touches.length) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    moved = false;
+    holdTimer = setTimeout(() => {
+      if (!moved) {
+        if (navigator.vibrate) navigator.vibrate(20);
+        openMsgActionSheet(div, msgId, text);
+      }
+    }, 520);
+  }, { passive: true });
+
+  div.addEventListener("touchmove", (e) => {
+    if (!e.touches.length) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = Math.abs(e.touches[0].clientY - startY);
+    if (Math.abs(dx) > 10 || dy > 10) {
+      moved = true;
+      clearTimeout(holdTimer);
+    }
+    if (Math.abs(dx) > 18 && dy < 40 && startX > 38 && startX < window.innerWidth - 38) {
+      const clamped = Math.max(-72, Math.min(72, dx * 0.6));
+      div.style.transform = `translateX(${clamped}px)`;
+    }
+  }, { passive: true });
+
+  div.addEventListener("touchend", (e) => {
+    clearTimeout(holdTimer);
+    div.style.transform = "";
+    if (!e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = Math.abs(e.changedTouches[0].clientY - startY);
+    if (Math.abs(dx) > 62 && dy < 45 && startX > 38 && startX < window.innerWidth - 38) {
+      setReplyTarget(text);
+    }
+  }, { passive: true });
+}
+
 function appendStaticMessage(msg) {
   const div = document.createElement("div");
   div.className = `msg ${msg.role}`;
+  if (msg.id) div.dataset.msgId = msg.id;
   if (msg.role === "model" && msg.meta && msg.meta.thinking) div.appendChild(createThinkingWidget(msg.meta.thinking, false));
   if (msg.role === "model" && msg.meta && Array.isArray(msg.meta.events)) {
     const starts = msg.meta.events.filter((e) => e.type === "tool_start");
@@ -671,6 +856,7 @@ function appendStaticMessage(msg) {
   }
   div.appendChild(bubble);
   if (msg.role === "model" && msg.content) attachMessageActions(div, msg.content);
+  wireMessageGestures(div, msg.id || null, msg.content || "");
   el.messagesList.appendChild(div);
 }
 
@@ -755,21 +941,50 @@ function openSitePreview(slug, url) {
   document.getElementById("sitePreviewModal").classList.remove("hidden");
 }
 
-// --- Streaming Chat ---
+// --- Streaming Chat with Cancel/Stop & Opening Iron Man Helmet ---
+
+function setSendBtnStopping(stopping) {
+  if (stopping) {
+    el.sendBtn.classList.add("is-stopping");
+    el.sendBtn.title = "עצור שליחה";
+    el.sendBtn.innerHTML = `<span style="font-size:14px;color:#fff">■</span>`;
+  } else {
+    el.sendBtn.classList.remove("is-stopping");
+    el.sendBtn.title = "שלח";
+    el.sendBtn.innerHTML = `<svg class="ico3d-sm"><use href="#ico-send"/></svg>`;
+  }
+}
+
+function stopGeneration() {
+  if (state.abortController) {
+    state.abortController.abort();
+    state.abortController = null;
+  }
+}
 
 async function sendMessage(text) {
-  if (state.isStreaming) return;
-  const trimmed = (text || "").trim();
-  if (!trimmed && !state.attachedFile) return;
+  if (state.isStreaming) {
+    stopGeneration();
+    return;
+  }
+  const rawTrimmed = (text || "").trim();
+  if (!rawTrimmed && !state.attachedFile) return;
   if (!state.sessionId) await createNewSession();
 
+  const finalPrompt = state.replyToText
+    ? `[בתגובה להודעה: "${state.replyToText}"]\n${rawTrimmed}`
+    : rawTrimmed;
+  clearReplyTarget();
+
   state.isStreaming = true;
-  el.sendBtn.disabled = true;
+  state.abortController = new AbortController();
+  setSendBtnStopping(true);
+  setHelmetThinking(true);
   el.welcomeScreen.classList.add("hidden");
 
   appendStaticMessage({
     role: "user",
-    content: trimmed || "(קובץ מצורף)",
+    content: finalPrompt || "(קובץ מצורף)",
     meta: state.attachedFile ? { attachment: state.attachedFile.name } : null,
   });
 
@@ -794,7 +1009,7 @@ async function sendMessage(text) {
 
   const formData = new FormData();
   formData.append("session_id", state.sessionId);
-  formData.append("message", trimmed);
+  formData.append("message", finalPrompt);
   formData.append("model", el.modelSelect.value);
   formData.append("thinking_level", el.thinkingSelect.value);
   formData.append("mode", state.mode);
@@ -813,6 +1028,7 @@ async function sendMessage(text) {
   const startedAt = Date.now();
 
   function finishThinking() {
+    setHelmetThinking(false);
     thinkingWidget.classList.remove("is-thinking");
     helmetWrapEl.classList.remove("is-thinking");
     if (shimmerEl) shimmerEl.remove();
@@ -827,7 +1043,11 @@ async function sendMessage(text) {
   }
 
   try {
-    const resp = await fetch("/api/chat/stream", { method: "POST", body: formData });
+    const resp = await fetch("/api/chat/stream", {
+      method: "POST",
+      body: formData,
+      signal: state.abortController.signal,
+    });
     if (resp.status === 401) { el.authScreen.classList.remove("hidden"); el.appShell.classList.add("hidden"); return; }
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
@@ -891,17 +1111,28 @@ async function sendMessage(text) {
           bubbleEl.appendChild(renderMarkdown(fullText || "(בוצע)"));
           mediaList.forEach((m) => appendMediaCard(bubbleEl, m));
           exportList.forEach((ex) => appendExportCard(bubbleEl, ex));
-          if (fullText) attachMessageActions(modelMsg, fullText);
+          if (fullText) {
+            attachMessageActions(modelMsg, fullText);
+            wireMessageGestures(modelMsg, null, fullText);
+          }
         }
       }
     }
   } catch (err) {
     finishThinking();
     bubbleEl.classList.remove("hidden");
-    bubbleEl.innerHTML = `<span style="color:var(--danger)">שגיאה בחיבור: ${escapeHtml(err.message)}</span>`;
+    if (err.name === "AbortError") {
+      bubbleEl.innerHTML = "";
+      bubbleEl.appendChild(renderMarkdown(fullText ? fullText + "\n\n*(השליחה נעצרה)*" : "*(השליחה בוטלה)*"));
+      showToast("⏹️ השליחה בוטלה");
+    } else {
+      bubbleEl.innerHTML = `<span style="color:var(--danger)">שגיאה בחיבור: ${escapeHtml(err.message)}</span>`;
+    }
   } finally {
     state.isStreaming = false;
-    el.sendBtn.disabled = false;
+    state.abortController = null;
+    setSendBtnStopping(false);
+    setHelmetThinking(false);
     loadSessions();
     if (refreshFlags.sidebars) { loadMemory(); loadTasks(); loadNotes(); }
     if (refreshFlags.sites) { loadWebsites(); showToast("🎨 אתר חדש פורסם בסטודיו שלך!"); }
@@ -941,6 +1172,30 @@ el.quickImgBtn.addEventListener("click", () => {
 const personalModal = document.getElementById("personalModal");
 let chosenTheme = "dark";
 let chosenAccent = "ironman";
+let chosenAvatar = "stark";
+
+function renderAvatarPicker() {
+  const grid = document.getElementById("avatarPickerGrid");
+  if (!grid || !window.MARVEL_AVATARS) return;
+  grid.innerHTML = "";
+  Object.entries(window.MARVEL_AVATARS).forEach(([id, hero]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `avatar-card ${id === chosenAvatar ? "active" : ""}`;
+    btn.innerHTML = `
+      <svg viewBox="30 30 60 68" xmlns="http://www.w3.org/2000/svg">${hero.svg}</svg>
+      <strong>${hero.name}</strong>
+      <span>${hero.badge}</span>
+    `;
+    btn.addEventListener("click", () => {
+      chosenAvatar = id;
+      state.avatarHero = id;
+      renderTopHelmet();
+      renderAvatarPicker();
+    });
+    grid.appendChild(btn);
+  });
+}
 
 async function openPersonalArea() {
   closeSidebar();
@@ -961,7 +1216,9 @@ async function openPersonalArea() {
 
   chosenTheme = s.theme_mode || "dark";
   chosenAccent = s.accent_theme || "ironman";
+  chosenAvatar = s.avatar_hero || "stark";
   syncThemeChips();
+  renderAvatarPicker();
 
   document.getElementById("userStatsGrid").innerHTML = `
     <div class="stat-box"><strong>${st.sessions}</strong><span>שיחות</span></div>
@@ -1002,6 +1259,7 @@ document.getElementById("personalSettingsForm").addEventListener("submit", async
     default_mode: state.mode,
     theme_mode: chosenTheme,
     accent_theme: chosenAccent,
+    avatar_hero: chosenAvatar,
     daily_briefing_enabled: document.getElementById("setBriefingEnabled").checked,
     daily_briefing_hour: document.getElementById("setBriefingHour").value,
     gemini_api_key: document.getElementById("setGeminiKey").value.trim(),
@@ -1052,15 +1310,6 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 document.getElementById("openPersonalAreaBtn").addEventListener("click", openPersonalArea);
 document.getElementById("closePersonalBtn").addEventListener("click", () => personalModal.classList.add("hidden"));
 
-el.themeToggleBtn.addEventListener("click", async () => {
-  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-  const accent = document.documentElement.getAttribute("data-accent") || "ironman";
-  applyTheme(next, accent);
-  if (state.user) {
-    await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme_mode: next }) });
-  }
-});
-
 document.getElementById("exportChatBtn").addEventListener("click", () => {
   if (!state.sessionId) return showToast("אין שיחה פעילה לייצוא");
   window.open(`/api/sessions/${state.sessionId}/export?fmt=md`, "_blank");
@@ -1075,8 +1324,12 @@ const cmdList = document.getElementById("cmdList");
 const COMMANDS = [
   { label: "➕ שיחה חדשה", run: () => createNewSession() },
   { label: "⚙️ פתח אזור אישי והגדרות", run: () => openPersonalArea() },
-  { label: "☀️ / 🌙 החלף מצב יום / לילה", run: () => el.themeToggleBtn.click() },
-  { label: "📡 פתח חיבורי טלגרם ווואטסאפ", run: () => document.getElementById("openChannelsBtn").click() },
+  { label: "☀️ / 🌙 החלף מצב יום / לילה", run: () => {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    applyTheme(next, document.documentElement.getAttribute("data-accent") || "ironman");
+    fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme_mode: next }) });
+  }},
+  { label: "📡 פתח חיבורי טלגרם ווואטסאפ", run: () => { refreshChannelsStatus(); channelsModal.classList.remove("hidden"); } },
   { label: "⬇️ ייצא שיחה נוכחית ל-Markdown", run: () => document.getElementById("exportChatBtn").click() },
 ];
 
@@ -1125,11 +1378,10 @@ async function refreshChannelsStatus() {
     tgB.className = `ch-badge ${tg.running ? "ok" : tg.error ? "err" : ""}`;
     waB.textContent = wa.meta_configured || wa.twilio_configured ? "מוגדר" : "מוכן";
     waB.className = `ch-badge ${wa.meta_configured || wa.twilio_configured ? "ok" : ""}`;
-    document.getElementById("channelsDot").classList.toggle("online", Boolean(tg.running || wa.meta_configured || wa.twilio_configured));
+    document.getElementById("channelsDot")?.classList.toggle("online", Boolean(tg.running || wa.meta_configured || wa.twilio_configured));
   } catch {}
 }
 
-document.getElementById("openChannelsBtn").addEventListener("click", () => { refreshChannelsStatus(); channelsModal.classList.remove("hidden"); });
 document.getElementById("closeChannelsBtn").addEventListener("click", () => channelsModal.classList.add("hidden"));
 document.getElementById("closeSitePreviewBtn").addEventListener("click", () => document.getElementById("sitePreviewModal").classList.add("hidden"));
 
@@ -1184,7 +1436,17 @@ el.fileInput.addEventListener("change", () => {
   el.attachmentPreview.classList.remove("hidden");
 });
 el.removeAttachmentBtn.addEventListener("click", clearAttachment);
-document.querySelectorAll(".starter-card").forEach((c) => c.addEventListener("click", () => sendMessage(c.dataset.prompt)));
+// Starter cards fill input for editing instead of auto-sending!
+document.querySelectorAll(".starter-card").forEach((c) => {
+  c.addEventListener("click", () => {
+    el.messageInput.value = c.dataset.prompt || "";
+    el.messageInput.dispatchEvent(new Event("input"));
+    el.messageInput.focus();
+    el.messageInput.setSelectionRange(el.messageInput.value.length, el.messageInput.value.length);
+  });
+});
+
+renderTopHelmet();
 
 document.getElementById("addFactForm").addEventListener("submit", async (e) => {
   e.preventDefault();

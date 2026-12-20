@@ -35,6 +35,7 @@ from memory.db import (
     clear_all_facts,
     create_user,
     delete_fact,
+    delete_message,
     delete_note,
     delete_reminder,
     delete_session,
@@ -120,6 +121,7 @@ def _safe_settings_payload(settings: dict) -> dict:
         "default_mode": settings.get("default_mode", "assistant"),
         "theme_mode": settings.get("theme_mode", "dark"),
         "accent_theme": settings.get("accent_theme", "ironman"),
+        "avatar_hero": settings.get("avatar_hero", "stark"),
         "daily_briefing_enabled": bool(settings.get("daily_briefing_enabled", 0)),
         "daily_briefing_hour": settings.get("daily_briefing_hour", "08:00"),
         "has_gemini_key": bool(settings.get("gemini_api_key")),
@@ -160,6 +162,7 @@ class SettingsUpdateRequest(BaseModel):
     default_mode: Optional[str] = None
     theme_mode: Optional[str] = None
     accent_theme: Optional[str] = None
+    avatar_hero: Optional[str] = None
     daily_briefing_enabled: Optional[bool] = None
     daily_briefing_hour: Optional[str] = None
     gemini_api_key: Optional[str] = None
@@ -471,6 +474,11 @@ def api_export_session(session_id: str, fmt: str = "md", user: dict = Depends(re
 @app.delete("/api/sessions/{session_id}")
 def api_delete_session(session_id: str, user: dict = Depends(require_user)):
     return {"deleted": delete_session(session_id, user_id=user["id"]), "session_id": session_id}
+
+
+@app.delete("/api/messages/{message_id}")
+def api_delete_message(message_id: int, user: dict = Depends(require_user)):
+    return {"deleted": delete_message(message_id, user_id=user["id"]), "message_id": message_id}
 
 
 # --- Media, Exports & Websites Studio ---

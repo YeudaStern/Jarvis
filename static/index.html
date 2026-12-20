@@ -287,15 +287,39 @@
 
     <!-- Main Chat Area -->
     <main class="main-area">
-      <!-- Clean Single-Row Liquid Glass Topbar -->
+      <!-- Clean Single-Row Topbar: Clickable Living Iron Man Helmet + Model + Thinking -->
       <header class="topbar glass-surface">
-        <div class="topbar-group">
-          <button class="glass-icon-btn mobile-only" id="toggleSidebarBtn" type="button" title="תפריט">
-            <span class="burger-lines"><i></i><i></i><i></i></span>
-          </button>
+        <div class="topbar-group topbar-main-controls">
+          <!-- Clickable Living Iron Man Mark 85 Helmet (Opens Quick Menu + Animates When Thinking!) -->
+          <div class="popover-anchor helmet-anchor">
+            <button class="top-helmet-btn" id="topHelmetBtn" type="button" title="תפריט Jarvis">
+              <div class="top-helmet-stage" id="topHelmetStage"></div>
+            </button>
+            <div class="glass-popover helmet-popover hidden" id="helmetPopover">
+              <div class="popover-title">תפריט מהיר · Jarvis</div>
+              <div class="popover-grid">
+                <button type="button" class="pop-option" id="helmetNewChatBtn">
+                  <div class="pop-orb google">＋</div>
+                  <div class="pop-info"><div class="pop-name">שיחה חדשה</div><div class="pop-desc">התחל דף נקי</div></div>
+                </button>
+                <button type="button" class="pop-option" id="helmetHistoryBtn">
+                  <div class="pop-orb think-medium">☰</div>
+                  <div class="pop-info"><div class="pop-name">היסטוריית שיחות ותפריט</div><div class="pop-desc">שיחות, זיכרון, משימות ואתרים</div></div>
+                </button>
+                <button type="button" class="pop-option" id="helmetChannelsBtn">
+                  <div class="pop-orb openai">✈</div>
+                  <div class="pop-info"><div class="pop-name">חיבורי טלגרם ווואטסאפ</div><div class="pop-desc">התראות ותזכורות לנייד</div></div>
+                </button>
+                <button type="button" class="pop-option" id="helmetSettingsBtn">
+                  <div class="pop-orb anthropic">⚙</div>
+                  <div class="pop-info"><div class="pop-name">אזור אישי והגדרות</div><div class="pop-desc">אווטאר, יום/לילה, מודלים ו-API</div></div>
+                </button>
+              </div>
+            </div>
+          </div>
 
           <!-- Custom 3D Glass Model Selector -->
-          <div class="popover-anchor">
+          <div class="popover-anchor model-anchor">
             <button class="glass-selector-btn" id="modelTriggerBtn" type="button">
               <span class="selector-dot" id="modelDot"></span>
               <span class="selector-label" id="modelTriggerLabel">Gemini 4 Hydrogen</span>
@@ -307,7 +331,7 @@
             </div>
           </div>
 
-          <!-- Custom 3D Glass Thinking & Mode Selector -->
+          <!-- Custom 3D Glass Thinking, Mode & Web Selector -->
           <div class="popover-anchor">
             <button class="glass-selector-btn" id="thinkingTriggerBtn" type="button">
               <svg class="ico3d-sm"><use href="#ico-spark"/></svg>
@@ -320,25 +344,18 @@
               <div class="popover-divider"></div>
               <div class="popover-title">מצב עבודה (Mode)</div>
               <div class="popover-modes" id="modeOptionsList"></div>
+              <div class="popover-divider"></div>
+              <label class="remember-row" style="padding:4px 6px">
+                <input type="checkbox" id="webSearchToggle" checked />
+                <span>🌐 חיפוש חי באינטרנט פעיל</span>
+              </label>
             </div>
           </div>
         </div>
 
-        <div class="topbar-group topbar-actions">
-          <label class="glass-toggle" title="חיפוש חי באינטרנט">
-            <input type="checkbox" id="webSearchToggle" checked />
-            <svg class="ico3d-sm"><use href="#ico-web"/></svg>
-            <span class="desktop-only">רשת</span>
-          </label>
-          <button class="glass-icon-btn" id="themeToggleBtn" type="button" title="מצב יום / לילה">
-            <svg class="ico3d-sm" id="themeIconSvg"><use href="#ico-sun"/></svg>
-          </button>
-          <button class="glass-icon-btn desktop-only" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
-          <button class="glass-icon-btn desktop-only" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
-          <button class="glass-icon-btn" id="openChannelsBtn" type="button" title="טלגרם ווואטסאפ">
-            <svg class="ico3d-sm"><use href="#ico-channels"/></svg>
-            <span class="status-dot" id="channelsDot"></span>
-          </button>
+        <div class="topbar-group topbar-actions desktop-only">
+          <button class="glass-icon-btn" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
+          <button class="glass-icon-btn" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
         </div>
       </header>
 
@@ -394,6 +411,10 @@
       </section>
 
       <footer class="composer-wrap">
+        <div class="reply-preview hidden" id="replyPreview">
+          <span id="replyPreviewText"></span>
+          <button id="cancelReplyBtn" type="button" title="בטל תגובה">✕</button>
+        </div>
         <div class="attachment-preview hidden" id="attachmentPreview">
           <span id="attachmentName"></span>
           <button id="removeAttachmentBtn" type="button">✕</button>
@@ -476,6 +497,10 @@
         </div>
 
         <div class="subpanel" id="sub-appearance">
+          <div class="field">
+            <label>🦸 בחר אווטאר מארוול (מתגלה כשהקסדה נפתחת בחשיבה!)</label>
+            <div class="avatar-picker-grid" id="avatarPickerGrid"></div>
+          </div>
           <div class="field">
             <label>מצב תצוגה</label>
             <div class="theme-switch-row">
@@ -600,10 +625,25 @@
     </div>
   </div>
 
+  <!-- Long-Press / Right-Click Message Action Sheet -->
+  <div class="modal-backdrop hidden" id="msgActionModal">
+    <div class="modal-card msg-action-card">
+      <div class="popover-title" style="padding:10px 14px 4px">פעולות על הודעה</div>
+      <div class="msg-action-list">
+        <button type="button" class="msg-action-item" id="actReplyBtn">↩️ הגב להודעה</button>
+        <button type="button" class="msg-action-item" id="actCopyBtn">📋 העתק טקסט</button>
+        <button type="button" class="msg-action-item" id="actResendBtn">🔄 שלח שוב / ערוך בפרומפט</button>
+        <button type="button" class="msg-action-item" id="actSelectBtn">☑️ בחר טקסט</button>
+        <button type="button" class="msg-action-item danger" id="actDeleteBtn">🗑️ מחק הודעה</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+  <script src="/static/helmet-component.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
