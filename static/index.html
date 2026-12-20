@@ -170,8 +170,48 @@
     </div>
   </section>
 
-  <!-- Full-Screen Click-Shield Backdrop for Floating Popovers (Prevents Click-Through!) -->
+  <!-- Full-Screen Click-Shield Backdrop (z-index 75) + Root-Level Sharp Popovers (z-index 90) -->
   <div class="popover-backdrop hidden" id="popoverBackdrop"></div>
+
+  <div class="glass-popover floating-pop hidden" id="helmetPopover">
+    <div class="popover-title">תפריט מהיר · Jarvis</div>
+    <div class="popover-grid">
+      <button type="button" class="pop-option" id="helmetNewChatBtn">
+        <div class="pop-orb google">＋</div>
+        <div class="pop-info"><div class="pop-name">שיחה חדשה</div><div class="pop-desc">התחל דף נקי</div></div>
+      </button>
+      <button type="button" class="pop-option" id="helmetHistoryBtn">
+        <div class="pop-orb think-medium">☰</div>
+        <div class="pop-info"><div class="pop-name">היסטוריית שיחות ותפריט</div><div class="pop-desc">שיחות, זיכרון, משימות ואתרים</div></div>
+      </button>
+      <button type="button" class="pop-option" id="helmetChannelsBtn">
+        <div class="pop-orb openai">✈</div>
+        <div class="pop-info"><div class="pop-name">חיבורי טלגרם ווואטסאפ</div><div class="pop-desc">התראות ותזכורות לנייד</div></div>
+      </button>
+      <button type="button" class="pop-option" id="helmetSettingsBtn">
+        <div class="pop-orb anthropic">⚙</div>
+        <div class="pop-info"><div class="pop-name">אזור אישי, אווטאר ועיצוב</div><div class="pop-desc">החלף דמות 3D, יום/לילה ו-API</div></div>
+      </button>
+    </div>
+  </div>
+
+  <div class="glass-popover floating-pop hidden" id="modelPopover">
+    <div class="popover-title">בחר מנוע AI</div>
+    <div class="popover-grid" id="modelOptionsList"></div>
+  </div>
+
+  <div class="glass-popover floating-pop hidden" id="thinkingPopover">
+    <div class="popover-title">עומק חשיבה</div>
+    <div class="popover-grid" id="thinkingOptionsList"></div>
+    <div class="popover-divider"></div>
+    <div class="popover-title">מצב עבודה (Mode)</div>
+    <div class="popover-modes" id="modeOptionsList"></div>
+    <div class="popover-divider"></div>
+    <label class="remember-row" style="padding:4px 6px">
+      <input type="checkbox" id="webSearchToggle" checked />
+      <span>🌐 חיפוש חי באינטרנט פעיל</span>
+    </label>
+  </div>
 
   <!-- Main App Shell -->
   <div class="app-shell hidden" id="appShell">
@@ -293,42 +333,21 @@
       <!-- Clean Topbar Flanking the Always-Visible Center Floating 3D Avatar -->
       <header class="topbar glass-surface">
         <div class="topbar-side topbar-right-side">
-          <div class="popover-anchor model-anchor">
-            <button class="glass-selector-btn" id="modelTriggerBtn" type="button">
-              <span class="selector-dot" id="modelDot"></span>
-              <span class="selector-label" id="modelTriggerLabel">Gemini 4</span>
-              <span class="chevron">▾</span>
-            </button>
-            <div class="glass-popover hidden" id="modelPopover">
-              <div class="popover-title">בחר מנוע AI</div>
-              <div class="popover-grid" id="modelOptionsList"></div>
-            </div>
-          </div>
+          <button class="glass-selector-btn" id="modelTriggerBtn" type="button">
+            <span class="selector-dot" id="modelDot"></span>
+            <span class="selector-label" id="modelTriggerLabel">Gemini 4</span>
+            <span class="chevron">▾</span>
+          </button>
         </div>
 
         <div class="topbar-center-spacer"></div>
 
         <div class="topbar-side topbar-left-side">
-          <div class="popover-anchor">
-            <button class="glass-selector-btn" id="thinkingTriggerBtn" type="button">
-              <svg class="ico3d-sm"><use href="#ico-spark"/></svg>
-              <span class="selector-label" id="thinkingTriggerLabel">מאוזן</span>
-              <span class="chevron">▾</span>
-            </button>
-            <div class="glass-popover hidden" id="thinkingPopover">
-              <div class="popover-title">עומק חשיבה</div>
-              <div class="popover-grid" id="thinkingOptionsList"></div>
-              <div class="popover-divider"></div>
-              <div class="popover-title">מצב עבודה (Mode)</div>
-              <div class="popover-modes" id="modeOptionsList"></div>
-              <div class="popover-divider"></div>
-              <label class="remember-row" style="padding:4px 6px">
-                <input type="checkbox" id="webSearchToggle" checked />
-                <span>🌐 חיפוש חי באינטרנט פעיל</span>
-              </label>
-            </div>
-          </div>
-
+          <button class="glass-selector-btn" id="thinkingTriggerBtn" type="button">
+            <svg class="ico3d-sm"><use href="#ico-spark"/></svg>
+            <span class="selector-label" id="thinkingTriggerLabel">מאוזן</span>
+            <span class="chevron">▾</span>
+          </button>
           <button class="glass-icon-btn desktop-only" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
           <button class="glass-icon-btn desktop-only" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
         </div>
@@ -336,37 +355,13 @@
 
       <!-- Always-Visible Center Floating 3D Avatar Medallion (Meta Muse / Jarvis Style!) -->
       <div class="floating-hero-dock">
-        <div class="popover-anchor helmet-anchor">
-          <button class="center-avatar-btn" id="topHelmetBtn" type="button" title="תפריט Jarvis">
-            <div class="center-avatar-ring" id="topHelmetStage">
-              <img src="/static/avatars/jarvis.jpg" alt="Jarvis 3D" class="center-avatar-img" id="centerAvatarImg" />
-            </div>
-            <span class="center-avatar-pill" id="centerAvatarName">Jarvis</span>
-            <span class="center-thinking-badge hidden" id="centerThinkingBadge">חושב...</span>
-          </button>
-
-          <div class="glass-popover helmet-popover hidden" id="helmetPopover">
-            <div class="popover-title">תפריט מהיר · Jarvis</div>
-            <div class="popover-grid">
-              <button type="button" class="pop-option" id="helmetNewChatBtn">
-                <div class="pop-orb google">＋</div>
-                <div class="pop-info"><div class="pop-name">שיחה חדשה</div><div class="pop-desc">התחל דף נקי</div></div>
-              </button>
-              <button type="button" class="pop-option" id="helmetHistoryBtn">
-                <div class="pop-orb think-medium">☰</div>
-                <div class="pop-info"><div class="pop-name">היסטוריית שיחות ותפריט</div><div class="pop-desc">שיחות, זיכרון, משימות ואתרים</div></div>
-              </button>
-              <button type="button" class="pop-option" id="helmetChannelsBtn">
-                <div class="pop-orb openai">✈</div>
-                <div class="pop-info"><div class="pop-name">חיבורי טלגרם ווואטסאפ</div><div class="pop-desc">התראות ותזכורות לנייד</div></div>
-              </button>
-              <button type="button" class="pop-option" id="helmetSettingsBtn">
-                <div class="pop-orb anthropic">⚙</div>
-                <div class="pop-info"><div class="pop-name">אזור אישי, אווטאר ועיצוב</div><div class="pop-desc">החלף דמות 3D, יום/לילה ו-API</div></div>
-              </button>
-            </div>
+        <button class="center-avatar-btn" id="topHelmetBtn" type="button" title="תפריט Jarvis">
+          <div class="center-avatar-ring" id="topHelmetStage">
+            <img src="/static/avatars/jarvis.jpg" alt="Jarvis 3D" class="center-avatar-img" id="centerAvatarImg" />
           </div>
-        </div>
+          <span class="center-avatar-pill" id="centerAvatarName">Jarvis</span>
+          <span class="center-thinking-badge hidden" id="centerThinkingBadge">חושב...</span>
+        </button>
       </div>
 
       <!-- Hidden native selects kept in sync for state convenience -->
