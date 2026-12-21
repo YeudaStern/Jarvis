@@ -1096,39 +1096,57 @@ function applyUserSettings(settings, user) {
 // --- Auth & Bootstrap ---
 
 async function bootstrap() {
-  const savedTheme = localStorage.getItem("jarvis_theme");
-  const savedAccent = localStorage.getItem("jarvis_accent");
-  if (savedTheme) applyTheme(savedTheme, savedAccent || "ironman");
+  try {
+    const savedTheme = localStorage.getItem("jarvis_theme");
+    const savedAccent = localStorage.getItem("jarvis_accent");
+    if (savedTheme) applyTheme(savedTheme, savedAccent || "ironman");
 
-  renderNavigation();
+    renderNavigation();
 
-  const cfg = await fetch("/api/config").then((r) => r.json());
-  state.models = cfg.models || [];
-  el.modelSelect.innerHTML = "";
-  state.models.forEach((m) => {
-    const opt = document.createElement("option");
-    opt.value = m.id;
-    opt.textContent = m.name;
-    el.modelSelect.appendChild(opt);
-  });
-  renderModelPopover();
-  renderThinkingAndModePopover();
+    try {
+      const cfgResp = await fetch("/api/config");
+      if (cfgResp.ok) {
+        const cfg = await cfgResp.json();
+        state.models = cfg.models || [];
+        el.modelSelect.innerHTML = "";
+        state.models.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.name;
+          el.modelSelect.appendChild(opt);
+        });
+      }
+    } catch (e) {
+      console.warn("Config load error:", e);
+    }
+    renderModelPopover();
+    renderThinkingAndModePopover();
 
-  const me = await fetch("/api/auth/me").then((r) => r.json());
-  if (!me.authenticated) {
+    const meResp = await fetch("/api/auth/me");
+    const me = meResp.ok ? await meResp.json() : { authenticated: false };
+    if (!me.authenticated) {
+      el.authScreen.classList.remove("hidden");
+      el.appShell.classList.add("hidden");
+      return;
+    }
+    await enterApp(me);
+  } catch (err) {
+    console.error("Bootstrap error:", err);
     el.authScreen.classList.remove("hidden");
     el.appShell.classList.add("hidden");
-    return;
+    if (el.authError) {
+      el.authError.textContent = "שגיאה בטעינת המערכת — נסה לרענן שוב";
+      el.authError.classList.remove("hidden");
+    }
   }
-  enterApp(me);
 }
 
 async function enterApp(authData) {
   el.authScreen.classList.add("hidden");
   el.appShell.classList.remove("hidden");
-  state.stats = authData.stats;
-  applyUserSettings(authData.settings, authData.user);
-  await Promise.all([
+  state.stats = authData.stats || {};
+  applyUserSettings(authData.settings || {}, authData.user || { username: "user", display_name: "משתמש" });
+  await Promise.allSettled([
     loadSessions(),
     loadMemory(),
     loadTasks(),
