@@ -215,9 +215,44 @@ def init_db() -> None:
             )
         """)
 
+        conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS spaces (
+                id {pk},
+                user_id INTEGER NOT NULL DEFAULT 1,
+                name TEXT NOT NULL,
+                icon TEXT NOT NULL DEFAULT '✨',
+                instructions TEXT NOT NULL DEFAULT '',
+                session_id TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS ideas (
+                id {pk},
+                user_id INTEGER NOT NULL DEFAULT 1,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'general',
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS feed_items (
+                id {pk},
+                user_id INTEGER NOT NULL DEFAULT 1,
+                title TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                topic TEXT NOT NULL DEFAULT 'כללי',
+                prompt TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+        """)
+
         # Safe migrations
         _ensure_column(conn, "users", "recovery_hash", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "user_settings", "avatar_hero", "TEXT NOT NULL DEFAULT 'jarvis'")
+        _ensure_column(conn, "user_settings", "feed_prompt", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "sessions", "user_id", "INTEGER NOT NULL DEFAULT 1")
         _ensure_column(conn, "facts", "category", "TEXT NOT NULL DEFAULT 'general'")
         _ensure_column(conn, "facts", "user_id", "INTEGER NOT NULL DEFAULT 1")
@@ -230,6 +265,9 @@ def init_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id, updated_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(user_id, status)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_facts_user ON facts(user_id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_spaces_user ON spaces(user_id, updated_at)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_ideas_user ON ideas(user_id, id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_feed_user ON feed_items(user_id, id)")
         conn.commit()
 
 
@@ -359,6 +397,7 @@ def update_user_settings(user_id: int, updates: dict[str, Any]) -> dict:
         "theme_mode",
         "accent_theme",
         "avatar_hero",
+        "feed_prompt",
         "gemini_api_key",
         "anthropic_api_key",
         "openai_api_key",
@@ -827,3 +866,98 @@ def search_all_memory(query: str, limit: int = 10, user_id: int = 1) -> dict:
             ).fetchall()
         ]
     return {"facts": facts, "tasks": tasks, "notes": notes, "past_messages": messages}
+
+
+# --- Spaces ---
+
+def list_spaces(user_id: int = 1) -> list[dict]:
+    with _get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM spaces WHERE user_id = ? ORDER BY updated_at DESC, id DESC",
+            (user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def create_space(name: str, icon: str = "✨", instructions: str = "", user_id: int = 1) -> dict:
+    now = _now()
+    sess = ensure_session(None, title=name.strip() or "מרחב חדש", user_id=user_id)
+    with _get_conn() as conn:
+        sid = conn.insert_id(
+            """
+            INSERT INTO spaces (user_id, name, icon, instructions, session_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (user_id, name.strip(), (icon or "✨").strip()[:8], instructions.strip(), sess["id"], now, now),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM spaces WHERE id = ?", (sid,)).fetchone()
+        return dict(row)
+
+
+def delete_space(space_id: int, user_id: int = 1) -> bool:
+    with _get_conn() as conn:
+        cur = conn.execute("DELETE FROM spaces WHERE id = ? AND user_id = ?", (space_id, user_id))
+        conn.commit()
+        return cur.rowcount > 0
+
+
+# --- Ideas ---
+
+def list_ideas(user_id: int = 1) -> list[dict]:
+    with _get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM ideas WHERE user_id = ? ORDER BY id DESC LIMIT 100",
+            (user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def create_idea(title: str, description: str = "", category: str = "general", user_id: int = 1) -> dict:
+    now = _now()
+    with _get_conn() as conn:
+        iid = conn.insert_id(
+            "INSERT INTO ideas (user_id, title, description, category, created_at) VALUES (?, ?, ?, ?, ?)",
+            (user_id, title.strip(), description.strip(), (category or "general").strip(), now),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM ideas WHERE id = ?", (iid,)).fetchone()
+        return dict(row)
+
+
+def delete_idea(idea_id: int, user_id: int = 1) -> bool:
+    with _get_conn() as conn:
+        cur = conn.execute("DELETE FROM ideas WHERE id = ? AND user_id = ?", (idea_id, user_id))
+        conn.commit()
+        return cur.rowcount > 0
+
+
+# --- Feed Items ---
+
+def list_feed_items(user_id: int = 1) -> list[dict]:
+    with _get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM feed_items WHERE user_id = ? ORDER BY id DESC LIMIT 60",
+            (user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def create_feed_item(title: str, summary: str, topic: str = "כללי", prompt: str = "", user_id: int = 1) -> dict:
+    now = _now()
+    with _get_conn() as conn:
+        fid = conn.insert_id(
+            "INSERT INTO feed_items (user_id, title, summary, topic, prompt, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, title.strip(), summary.strip(), (topic or "כללי").strip(), prompt.strip(), now),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM feed_items WHERE id = ?", (fid,)).fetchone()
+        return dict(row)
+
+
+def delete_feed_item(item_id: int, user_id: int = 1) -> bool:
+    with _get_conn() as conn:
+        cur = conn.execute("DELETE FROM feed_items WHERE id = ? AND user_id = ?", (item_id, user_id))
+        conn.commit()
+        return cur.rowcount > 0
+

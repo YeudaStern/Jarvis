@@ -3,136 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Jarvis · Personal AI OS</title>
+  <title>Jarvis</title>
   <link rel="icon" type="image/jpeg" href="/static/avatars/jarvis.jpg" />
   <link rel="apple-touch-icon" href="/static/avatars/jarvis.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <!-- 3D Glossy SVG Icon Sprite -->
+  <!-- Clean Monochrome Vector Icon Sprite (Exact match to reference UI) -->
   <svg width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true">
     <defs>
-      <linearGradient id="g-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#7dd3fc"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#2563eb"/>
-      </linearGradient>
-      <linearGradient id="g-purple" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#e879f9"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#6366f1"/>
-      </linearGradient>
-      <linearGradient id="g-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#6ee7b7"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#0d9488"/>
-      </linearGradient>
-      <linearGradient id="g-amber" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/>
-      </linearGradient>
-      <linearGradient id="g-rose" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#fda4af"/><stop offset="50%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#be123c"/>
-      </linearGradient>
-      <linearGradient id="g-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-      </linearGradient>
-
-      <symbol id="ico-chat" viewBox="0 0 24 24">
-        <rect x="2.5" y="3.5" width="19" height="14.5" rx="5.5" fill="url(#g-cyan)"/>
-        <path d="M8 18l-2.5 3.5L11.5 18H8z" fill="#2563eb"/>
-        <rect x="4" y="4.5" width="16" height="5" rx="2.5" fill="url(#g-gloss)"/>
-        <circle cx="8.5" cy="11" r="1.3" fill="#fff"/><circle cx="12" cy="11" r="1.3" fill="#fff"/><circle cx="15.5" cy="11" r="1.3" fill="#fff"/>
+      <!-- 2-line hamburger (=) -->
+      <symbol id="ico-burger" viewBox="0 0 24 24">
+        <path d="M5 9.25h14M5 14.75h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </symbol>
 
-      <symbol id="ico-brain" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9.5" fill="url(#g-purple)"/>
-        <ellipse cx="12" cy="7.5" rx="6.5" ry="3.2" fill="url(#g-gloss)"/>
-        <path d="M9 9.5c-1.5 0-2.5 1.1-2.5 2.5S7.5 14.5 9 14.5M15 9.5c1.5 0 2.5 1.1 2.5 2.5s-1 2.5-2.5 2.5M12 7.5v9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <!-- Main chat speech bubble (filled) -->
+      <symbol id="ico-tab-chat-fill" viewBox="0 0 24 24">
+        <path d="M12 3.5c-5.25 0-9.5 3.65-9.5 8.15 0 2.02.86 3.87 2.28 5.29-.18 1.38-.82 2.55-1.56 3.31a.45.45 0 0 0 .34.75c1.82-.05 3.55-.64 4.86-1.45 1.12.39 2.33.6 3.58.6 5.25 0 9.5-3.65 9.5-8.15S17.25 3.5 12 3.5z" fill="currentColor"/>
+      </symbol>
+      <!-- Main chat speech bubble (outline) -->
+      <symbol id="ico-tab-chat" viewBox="0 0 24 24">
+        <path d="M12 4c-4.83 0-8.75 3.36-8.75 7.5 0 1.87.8 3.58 2.13 4.9-.17 1.24-.75 2.28-1.38 2.97 1.56-.07 3.06-.58 4.24-1.32 1.14.43 2.42.67 3.76.67 4.83 0 8.75-3.36 8.75-7.5S16.83 4 12 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
       </symbol>
 
-      <symbol id="ico-tasks" viewBox="0 0 24 24">
-        <rect x="3" y="3" width="18" height="18" rx="6" fill="url(#g-emerald)"/>
-        <rect x="4.5" y="4" width="15" height="6" rx="3" fill="url(#g-gloss)"/>
-        <path d="M7.5 12.5l3 3 6-6.5" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <!-- Feed (newspaper / article card) -->
+      <symbol id="ico-tab-feed" viewBox="0 0 24 24">
+        <path d="M6.5 4.5h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M4.5 8.5H3.5a1 1 0 0 0-1 1v8a2 2 0 0 0 2 2H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </symbol>
 
-      <symbol id="ico-notes" viewBox="0 0 24 24">
-        <rect x="4" y="2.5" width="16" height="19" rx="4.5" fill="url(#g-amber)"/>
-        <rect x="5.5" y="3.5" width="13" height="5.5" rx="2.5" fill="url(#g-gloss)"/>
-        <path d="M8 10h8M8 13.5h8M8 17h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Ideas (lightbulb) -->
+      <symbol id="ico-tab-ideas" viewBox="0 0 24 24">
+        <path d="M9.5 18h5M10.2 21h3.6M12 3.25a6.25 6.25 0 0 0-3.9 11.13c.72.58 1.15 1.44 1.25 2.37h5.3c.1-.93.53-1.79 1.25-2.37A6.25 6.25 0 0 0 12 3.25z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </symbol>
 
-      <symbol id="ico-studio" viewBox="0 0 24 24">
-        <rect x="2.5" y="3.5" width="19" height="17" rx="5" fill="url(#g-rose)"/>
-        <rect x="4" y="4.5" width="16" height="5.5" rx="2.5" fill="url(#g-gloss)"/>
-        <path d="M8.5 14.5L11 10l2.5 3.5L15 12l2 3.5H7l1.5-1z" fill="#fff"/>
-        <circle cx="9" cy="8.8" r="1.2" fill="#fde047"/>
+      <!-- Goals / Tasks (rounded square with check) -->
+      <symbol id="ico-tab-goals" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M8.5 12.2l2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </symbol>
 
-      <symbol id="ico-web" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9.5" fill="url(#g-cyan)"/>
-        <ellipse cx="12" cy="7.5" rx="6" ry="3" fill="url(#g-gloss)"/>
-        <ellipse cx="12" cy="12" rx="4" ry="9" stroke="#fff" stroke-width="1.4" fill="none"/>
-        <path d="M3 12h18" stroke="#fff" stroke-width="1.4"/>
+      <!-- Library (4 shapes: circle, triangle, diamond, square) -->
+      <symbol id="ico-tab-library" viewBox="0 0 24 24">
+        <circle cx="7.5" cy="7.5" r="3" stroke="currentColor" stroke-width="1.75" fill="none"/>
+        <path d="M16.5 4.4l3.1 5.6h-6.2l3.1-5.6z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" fill="none"/>
+        <path d="M7.5 13.2l3.1 3.1-3.1 3.1-3.1-3.1 3.1-3.1z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" fill="none"/>
+        <rect x="13.8" y="13.8" width="5.4" height="5.4" rx="1" stroke="currentColor" stroke-width="1.75" fill="none"/>
       </symbol>
 
-      <symbol id="ico-spark" viewBox="0 0 24 24">
-        <path d="M12 2l2.6 6.8L21.5 12l-6.9 3.2L12 22l-2.6-6.8L2.5 12l6.9-3.2L12 2z" fill="url(#g-purple)"/>
-        <path d="M12 4.5l1.6 4.3L18 10.5l-4.4 1.2L12 16l-1.6-4.3L6 10.5l4.4-1.7L12 4.5z" fill="url(#g-gloss)"/>
+      <!-- Connectors (plug) -->
+      <symbol id="ico-plug" viewBox="0 0 24 24">
+        <path d="M9 3.5v4M15 3.5v4M6.5 7.5h11v3.2a5.5 5.5 0 0 1-11 0V7.5zM12 16.2v4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </symbol>
 
-      <symbol id="ico-channels" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9.5" fill="url(#g-cyan)"/>
-        <ellipse cx="12" cy="7.2" rx="6" ry="2.8" fill="url(#g-gloss)"/>
-        <path d="M7.5 12.5l9-4-2.8 9-2.4-3-3.8-2z" fill="#fff"/>
+      <!-- Create a space (rounded square +) -->
+      <symbol id="ico-plus-box" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="3.5" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M12 8.2v7.6M8.2 12h7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </symbol>
 
+      <!-- Gear / Settings -->
+      <symbol id="ico-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8" fill="none"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+
+      <!-- Search -->
+      <symbol id="ico-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9" fill="none"/>
+        <path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Compose / New chat -->
+      <symbol id="ico-compose" viewBox="0 0 24 24">
+        <path d="M12 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <path d="M18.2 3.8a1.85 1.85 0 0 1 2.6 2.6L12.5 14.7l-3.4.8.8-3.4 8.3-8.3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+      </symbol>
+
+      <!-- Plus -->
+      <symbol id="ico-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Mic -->
       <symbol id="ico-mic" viewBox="0 0 24 24">
-        <rect x="8.5" y="3" width="7" height="11" rx="3.5" fill="url(#g-rose)"/>
-        <rect x="9.5" y="4" width="5" height="4" rx="2" fill="url(#g-gloss)"/>
-        <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <rect x="8.8" y="3.2" width="6.4" height="10.8" rx="3.2" stroke="currentColor" stroke-width="1.85" fill="none"/>
+        <path d="M5.5 11.2a6.5 6.5 0 0 0 13 0M12 17.7v3.1M9 20.8h6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" fill="none"/>
       </symbol>
 
-      <symbol id="ico-attach" viewBox="0 0 24 24">
-        <path d="M21 11.5l-8.5 8.5a5 5 0 01-7.1-7.1l9.2-9.2a3.3 3.3 0 014.7 4.7l-9.2 9.2a1.7 1.7 0 01-2.4-2.4l8.5-8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
-      </symbol>
-
-      <symbol id="ico-image" viewBox="0 0 24 24">
-        <rect x="3" y="4" width="18" height="16" rx="4.5" fill="url(#g-purple)"/>
-        <rect x="4.5" y="5" width="15" height="5" rx="2" fill="url(#g-gloss)"/>
-        <circle cx="9" cy="9.5" r="1.6" fill="#fde047"/>
-        <path d="M5.5 17l4.2-4.5 3.1 3 2.5-2.6L18.5 17H5.5z" fill="#fff"/>
-      </symbol>
-
-      <symbol id="ico-sun" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="5" fill="url(#g-amber)"/>
-        <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
-      </symbol>
-
-      <symbol id="ico-moon" viewBox="0 0 24 24">
-        <path d="M20.5 14.5A8.5 8.5 0 119.5 3.5a7 7 0 0011 11z" fill="url(#g-purple)"/>
-      </symbol>
-
+      <!-- Send arrow -->
       <symbol id="ico-send" viewBox="0 0 24 24">
-        <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M12 19V5.5M6 11.5L12 5.5l6 6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </symbol>
+
+      <!-- Down arrow (scroll to bottom) -->
+      <symbol id="ico-arrow-down" viewBox="0 0 24 24">
+        <path d="M12 5.5V18.5M6.5 13l5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </symbol>
     </defs>
   </svg>
 
-  <!-- Animated Liquid Mesh Background -->
-  <div class="ambient-bg">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-    <div class="orb orb-4"></div>
-  </div>
-
-  <!-- Auth Overlay -->
+  <!-- Auth Screen -->
   <section class="auth-screen hidden" id="authScreen">
-    <div class="auth-card glass-surface">
+    <div class="auth-card">
       <div class="auth-logo">
-        <img src="/static/avatars/jarvis.jpg" alt="Jarvis 3D Helmet" />
+        <img src="/static/avatars/jarvis.jpg" alt="Jarvis" />
       </div>
-      <h1 class="auth-title">Jarvis AI</h1>
-      <p class="auth-subtitle">הסוכן האישי שלך — זיכרון, יצירה, קוד, אתרים ותזכורות</p>
+      <h1 class="auth-title">Jarvis</h1>
+      <p class="auth-subtitle">הסוכן האישי שלך — שיחות, פיד, רעיונות, משימות וספרייה</p>
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-mode="login">התחברות</button>
@@ -170,41 +153,19 @@
     </div>
   </section>
 
-  <!-- Full-Screen Click-Shield Backdrop (z-index 75) + Root-Level Sharp Popovers (z-index 90) -->
+  <!-- Popover Click-Shield Backdrop -->
   <div class="popover-backdrop hidden" id="popoverBackdrop"></div>
 
-  <div class="glass-popover floating-pop hidden" id="helmetPopover">
-    <div class="popover-title">תפריט מהיר · Jarvis</div>
-    <div class="popover-grid">
-      <button type="button" class="pop-option" id="helmetNewChatBtn">
-        <div class="pop-orb google">＋</div>
-        <div class="pop-info"><div class="pop-name">שיחה חדשה</div><div class="pop-desc">התחל דף נקי</div></div>
-      </button>
-      <button type="button" class="pop-option" id="helmetHistoryBtn">
-        <div class="pop-orb think-medium">☰</div>
-        <div class="pop-info"><div class="pop-name">היסטוריית שיחות ותפריט</div><div class="pop-desc">שיחות, זיכרון, משימות ואתרים</div></div>
-      </button>
-      <button type="button" class="pop-option" id="helmetChannelsBtn">
-        <div class="pop-orb openai">✈</div>
-        <div class="pop-info"><div class="pop-name">חיבורי טלגרם ווואטסאפ</div><div class="pop-desc">התראות ותזכורות לנייד</div></div>
-      </button>
-      <button type="button" class="pop-option" id="helmetSettingsBtn">
-        <div class="pop-orb anthropic">⚙</div>
-        <div class="pop-info"><div class="pop-name">אזור אישי, אווטאר ועיצוב</div><div class="pop-desc">החלף דמות 3D, יום/לילה ו-API</div></div>
-      </button>
-    </div>
-  </div>
-
-  <div class="glass-popover floating-pop hidden" id="modelPopover">
-    <div class="popover-title">בחר מנוע AI</div>
+  <!-- Center Avatar Quick Menu (Model, Thinking, Mode, Web Search) -->
+  <div class="floating-pop hidden" id="helmetPopover">
+    <div class="popover-title">מנוע AI ומצב עבודה · Jarvis</div>
+    <div class="popover-subhead">בחר מודל</div>
     <div class="popover-grid" id="modelOptionsList"></div>
-  </div>
-
-  <div class="glass-popover floating-pop hidden" id="thinkingPopover">
-    <div class="popover-title">עומק חשיבה</div>
-    <div class="popover-grid" id="thinkingOptionsList"></div>
     <div class="popover-divider"></div>
-    <div class="popover-title">מצב עבודה (Mode)</div>
+    <div class="popover-subhead">עומק חשיבה</div>
+    <div class="popover-grid compact-grid" id="thinkingOptionsList"></div>
+    <div class="popover-divider"></div>
+    <div class="popover-subhead">מצב עבודה</div>
     <div class="popover-modes" id="modeOptionsList"></div>
     <div class="popover-divider"></div>
     <label class="remember-row" style="padding:4px 6px">
@@ -213,244 +174,377 @@
     </label>
   </div>
 
+  <!-- Composer "+" Quick Actions Sheet -->
+  <div class="floating-pop composer-plus-pop hidden" id="composerPlusPopover">
+    <div class="popover-title">הוסף לשיחה</div>
+    <div class="plus-actions-list">
+      <button type="button" class="plus-action-row" id="plusAttachFileBtn">
+        <span>📎</span>
+        <div><strong>צרף תמונה או קובץ</strong><small>תמונות, קוד, טקסט או CSV</small></div>
+      </button>
+      <button type="button" class="plus-action-row" id="plusGenImageBtn">
+        <span>🖼️</span>
+        <div><strong>צור תמונה ב-AI</strong><small>גנרט תמונה ישירות בצ'אט</small></div>
+      </button>
+      <button type="button" class="plus-action-row" id="plusBuildSiteBtn">
+        <span>🎨</span>
+        <div><strong>בנה אתר מעוצב חי</strong><small>HTML/CSS/JS עם תצוגה חיה</small></div>
+      </button>
+      <button type="button" class="plus-action-row" id="plusModelBtn">
+        <span>⚡</span>
+        <div><strong>מודל וחשיבה</strong><small id="plusModelSummary">Gemini · מאוזן</small></div>
+      </button>
+      <button type="button" class="plus-action-row" id="plusExportBtn">
+        <span>⬇️</span>
+        <div><strong>ייצא שיחה נוכחית</strong><small>הורד כקובץ Markdown</small></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden selects kept in sync -->
+  <select id="modelSelect" class="hidden"></select>
+  <select id="thinkingSelect" class="hidden">
+    <option value="minimal">minimal</option>
+    <option value="low" selected>low</option>
+    <option value="medium">medium</option>
+    <option value="high">high</option>
+  </select>
+
   <!-- Main App Shell -->
   <div class="app-shell hidden" id="appShell">
-    <!-- Mobile Sidebar Backdrop (Inside app-shell, below sidebar!) -->
-    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+    <!-- Left Drawer Backdrop -->
+    <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
 
-    <!-- Sidebar -->
-    <aside class="sidebar glass-surface" id="sidebar">
-      <div class="sidebar-header">
-        <div class="brand">
-          <div class="helmet-badge">
-            <img src="/static/avatars/jarvis.jpg" alt="Jarvis Helmet" class="helmet-img" id="sidebarAvatarImg" />
+    <!-- Left Burger Drawer (Exact match to Image 2) -->
+    <aside class="nav-drawer" id="navDrawer" dir="ltr" aria-label="תפריט ניווט">
+      <div class="drawer-top">
+        <h1 class="drawer-brand" id="agentNameTitle">Jarvis</h1>
+      </div>
+
+      <div class="drawer-scroll" id="drawerScroll">
+        <!-- Search Results (shown only while searching) -->
+        <div class="drawer-search-results hidden" id="drawerSearchResults" dir="rtl"></div>
+
+        <!-- Default Drawer Sections -->
+        <div id="drawerMainSections">
+          <div class="drawer-section">
+            <div class="drawer-section-label">TABS</div>
+            <div class="drawer-section-hint">You can reorder with long press</div>
+            <div class="drawer-tabs-list" id="drawerTabsList"></div>
           </div>
-          <div>
-            <h1 id="agentNameTitle">Jarvis</h1>
-            <span class="brand-sub" id="userGreeting">Personal AI OS</span>
+
+          <div class="drawer-divider"></div>
+
+          <div class="drawer-section">
+            <div class="drawer-section-label">MORE</div>
+            <button type="button" class="drawer-item" id="drawerConnectorsBtn">
+              <span class="drawer-ico"><svg><use href="#ico-plug"/></svg></span>
+              <span class="drawer-item-text">Connectors</span>
+            </button>
+
+            <!-- User Spaces & Recent Chats -->
+            <div class="drawer-spaces-list" id="drawerSpacesList"></div>
+
+            <button type="button" class="drawer-item drawer-create-space" id="drawerCreateSpaceBtn">
+              <span class="drawer-ico"><svg><use href="#ico-plus-box"/></svg></span>
+              <span class="drawer-item-text">Create a space</span>
+            </button>
           </div>
         </div>
-        <div class="sidebar-header-actions">
-          <button class="btn-new-chat" id="newChatBtn" title="שיחה חדשה">+ שיחה</button>
-          <button class="icon-btn mobile-only close-sidebar-btn" id="closeSidebarBtn" type="button" title="סגור תפריט">✕</button>
+      </div>
+
+      <!-- Drawer Bottom Bar (Gear · Search Pill · Compose) -->
+      <div class="drawer-footer">
+        <button type="button" class="drawer-circle-btn" id="drawerSettingsBtn" title="הגדרות">
+          <svg><use href="#ico-gear"/></svg>
+        </button>
+        <div class="drawer-search-pill">
+          <svg class="drawer-search-ico"><use href="#ico-search"/></svg>
+          <input type="search" id="drawerSearchInput" placeholder="Search" autocomplete="off" />
         </div>
-      </div>
-
-      <nav class="sidebar-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="chats" title="שיחות">
-          <svg class="ico3d"><use href="#ico-chat"/></svg>
-        </button>
-        <button class="tab-btn" data-tab="memory" title="זיכרון">
-          <svg class="ico3d"><use href="#ico-brain"/></svg>
-          <span class="badge" id="memoryCount">0</span>
-        </button>
-        <button class="tab-btn" data-tab="tasks" title="משימות ותזכורות">
-          <svg class="ico3d"><use href="#ico-tasks"/></svg>
-          <span class="badge" id="tasksCount">0</span>
-        </button>
-        <button class="tab-btn" data-tab="notes" title="פתקים">
-          <svg class="ico3d"><use href="#ico-notes"/></svg>
-          <span class="badge" id="notesCount">0</span>
-        </button>
-        <button class="tab-btn" data-tab="sites" title="האתרים שלי">
-          <svg class="ico3d"><use href="#ico-studio"/></svg>
-          <span class="badge" id="sitesCount">0</span>
-        </button>
-      </nav>
-
-      <!-- Chats Panel -->
-      <div class="sidebar-panel active" id="panel-chats">
-        <div class="list-container" id="sessionsList"></div>
-      </div>
-
-      <!-- Memory Panel -->
-      <div class="sidebar-panel" id="panel-memory">
-        <form class="quick-add" id="addFactForm">
-          <input type="text" id="factKey" placeholder="מפתח (למשל: name, goal)" required />
-          <input type="text" id="factValue" placeholder="מה לזכור עליך..." required />
-          <div class="quick-add-row">
-            <select id="factCategory">
-              <option value="profile">פרופיל</option>
-              <option value="preference">העדפה</option>
-              <option value="work">עבודה / לימודים</option>
-              <option value="goal">מטרה</option>
-              <option value="general" selected>כללי</option>
-            </select>
-            <button type="submit">שמור</button>
-          </div>
-        </form>
-        <div class="list-container" id="memoryList"></div>
-      </div>
-
-      <!-- Tasks Panel -->
-      <div class="sidebar-panel" id="panel-tasks">
-        <form class="quick-add" id="addTaskForm">
-          <input type="text" id="taskTitle" placeholder="משימה חדשה..." required />
-          <div class="quick-add-row">
-            <select id="taskPriority">
-              <option value="high">דחוף</option>
-              <option value="medium" selected>רגיל</option>
-              <option value="low">נמוך</option>
-            </select>
-            <input type="text" id="taskDue" placeholder="יעד (אופציונלי)" />
-            <button type="submit">הוסף</button>
-          </div>
-        </form>
-        <div class="list-container" id="tasksList"></div>
-      </div>
-
-      <!-- Notes Panel -->
-      <div class="sidebar-panel" id="panel-notes">
-        <form class="quick-add" id="addNoteForm">
-          <input type="text" id="noteTitle" placeholder="כותרת פתק..." required />
-          <textarea id="noteContent" rows="2" placeholder="תוכן הפתק..." required></textarea>
-          <button type="submit">שמור פתק</button>
-        </form>
-        <div class="list-container" id="notesList"></div>
-      </div>
-
-      <!-- Sites Studio Panel -->
-      <div class="sidebar-panel" id="panel-sites">
-        <div class="studio-hint">אתרים מעוצבים שהסוכן בנה עבורך — לחץ לתצוגה חיה</div>
-        <div class="list-container" id="sitesList"></div>
-      </div>
-
-      <!-- Sidebar Footer -->
-      <div class="sidebar-footer">
-        <button class="user-profile-btn glass-chip" id="openPersonalAreaBtn" type="button">
-          <span class="user-avatar" id="userAvatarLetter">Y</span>
-          <div class="user-meta">
-            <strong id="sidebarUserName">משתמש</strong>
-            <span>אזור אישי · מפתחות API · עיצוב</span>
-          </div>
-          <span class="gear-icon">⚙</span>
+        <button type="button" class="drawer-circle-btn" id="drawerNewChatBtn" title="שיחה חדשה">
+          <svg><use href="#ico-compose"/></svg>
         </button>
       </div>
     </aside>
 
-    <!-- Main Chat Area -->
-    <main class="main-area">
-      <!-- Clean Topbar Flanking the Always-Visible Center Floating 3D Avatar -->
-      <header class="topbar glass-surface">
-        <div class="topbar-side topbar-right-side">
-          <button class="glass-selector-btn" id="modelTriggerBtn" type="button">
-            <span class="selector-dot" id="modelDot"></span>
-            <span class="selector-label" id="modelTriggerLabel">Gemini 4</span>
-            <span class="chevron">▾</span>
-          </button>
-        </div>
+    <!-- Main Viewport Column -->
+    <main class="main-area" id="mainArea">
+      <!-- Floating Top Overlay Bar (Exact match to Image 1: Left Burger, Center Jarvis Avatar, Right Settings Pill) -->
+      <header class="floating-topbar" dir="ltr">
+        <button type="button" class="top-circle-btn" id="burgerBtn" title="תפריט" aria-label="פתח תפריט">
+          <svg><use href="#ico-burger"/></svg>
+        </button>
 
-        <div class="topbar-center-spacer"></div>
-
-        <div class="topbar-side topbar-left-side">
-          <button class="glass-selector-btn" id="thinkingTriggerBtn" type="button">
-            <svg class="ico3d-sm"><use href="#ico-spark"/></svg>
-            <span class="selector-label" id="thinkingTriggerLabel">מאוזן</span>
-            <span class="chevron">▾</span>
-          </button>
-          <button class="glass-icon-btn desktop-only" id="exportChatBtn" type="button" title="ייצוא שיחה">⬇</button>
-          <button class="glass-icon-btn desktop-only" id="openCmdPaletteBtn" type="button" title="פקודות מהירות (Ctrl+K)">⌘K</button>
-        </div>
-      </header>
-
-      <!-- Always-Visible Center Floating 3D Avatar Medallion (Meta Muse / Jarvis Style!) -->
-      <div class="floating-hero-dock">
-        <button class="center-avatar-btn" id="topHelmetBtn" type="button" title="תפריט Jarvis">
+        <button type="button" class="center-avatar-btn" id="topHelmetBtn" title="מודל וחשיבה">
           <div class="center-avatar-ring" id="topHelmetStage">
-            <img src="/static/avatars/jarvis.jpg" alt="Jarvis 3D" class="center-avatar-img" id="centerAvatarImg" />
+            <img src="/static/avatars/jarvis.jpg" alt="Jarvis" class="center-avatar-img" id="centerAvatarImg" />
           </div>
           <span class="center-avatar-pill" id="centerAvatarName">Jarvis</span>
           <span class="center-thinking-badge hidden" id="centerThinkingBadge">חושב...</span>
         </button>
+
+        <button type="button" class="top-settings-pill" id="topSettingsBtn" title="הגדרות">
+          <span>הגדרות</span>
+        </button>
+      </header>
+
+      <!-- Active Space Banner (shown when chatting inside a custom Space) -->
+      <div class="space-banner hidden" id="spaceBanner">
+        <div class="space-banner-info">
+          <span id="spaceBannerIcon">✨</span>
+          <strong id="spaceBannerName"></strong>
+        </div>
+        <button type="button" class="space-banner-exit" id="exitSpaceBtn">חזרה לצ'אט הראשי</button>
       </div>
 
-      <!-- Hidden native selects kept in sync for state convenience -->
-      <select id="modelSelect" class="hidden"></select>
-      <select id="thinkingSelect" class="hidden">
-        <option value="minimal">minimal</option>
-        <option value="low" selected>low</option>
-        <option value="medium">medium</option>
-        <option value="high">high</option>
-      </select>
+      <!-- TAB VIEW 1: MAIN CHAT -->
+      <section class="tab-view active" id="view-chat">
+        <div class="messages-viewport" id="messagesViewport">
+          <div class="messages-list" id="messagesList"></div>
 
-      <section class="messages-viewport" id="messagesViewport">
-        <div class="welcome-screen" id="welcomeScreen">
-          <h2>היי <span id="welcomeUserName"></span>, אני <span id="welcomeAgentName">Jarvis</span></h2>
-          <p>הסוכן האישי שלך — יוצר אתרים מעוצבים ותמונות, זוכר משימות ותזכורות, מחפש ברשת ומתחבר למודלים שלך.</p>
-          <div class="starter-grid">
-            <button class="starter-card glass-card" data-prompt="בנה לי אתר תדמית מודרני ומרהיב בעברית לסטודיו פיתוח AI עם אנימציות, עיצוב זכוכית יוקרתי ותפריט ניווט.">
-              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-studio"/></svg></div>
-              <div>
-                <strong>בנה לי אתר מעוצב חי</strong>
-                <span>HTML/CSS/JS יוקרתי עם קישור חי לשיתוף</span>
+          <!-- Welcome Card styled identically to Reference Image 1 -->
+          <div class="welcome-card-stack" id="welcomeScreen">
+            <div class="jarvis-card">
+              <div class="jarvis-card-heading">היי <span id="welcomeUserName"></span> 👋 אני <span id="welcomeAgentName">Jarvis</span></div>
+              <p>הסוכן האישי שלך — זוכר משימות ותזכורות, יוצר אתרים מעוצבים ותמונות, עוקב אחרי פיד מותאם אישית ומציע רעיונות חכמים.</p>
+              <p>אפשר לכתוב לי כל דבר למטה, או לבחור אחת מהפעולות המהירות:</p>
+              <div class="dashed-suggestions">
+                <button type="button" class="dashed-btn" data-action="tab:ideas">קח אותי ללשונית רעיונות</button>
+                <button type="button" class="dashed-btn" data-action="tab:feed">בוא נתאים את הפיד שלי</button>
+                <button type="button" class="dashed-btn" data-action="tab:goals">הצג את המשימות והתזכורות שלי</button>
+                <button type="button" class="dashed-btn" data-prompt="בנה לי אתר תדמית מודרני ומרהיב בעברית עם עיצוב נקי ואנימציות.">בנה לי אתר מעוצב חי</button>
               </div>
-            </button>
-            <button class="starter-card glass-card" data-prompt="צור לי תמונה קולנועית של עיר עתידנית זוהרת בלילה בסגנון סייברפאנק אולטרה-חד.">
-              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-image"/></svg></div>
-              <div>
-                <strong>גנרט תמונה ב-AI</strong>
-                <span>יצירת תמונות ישירות בתוך הצ'אט</span>
-              </div>
-            </button>
-            <button class="starter-card glass-card" data-prompt="תוסיף לי משימה לסיים את הפרויקט היום ותזכיר לי בעוד 30 דקות לבדוק התקדמות.">
-              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-tasks"/></svg></div>
-              <div>
-                <strong>משימות ותזכורות חכמות</strong>
-                <span>שמירה + שליחת התראות לטלגרם ולוואטסאפ</span>
-              </div>
-            </button>
-            <button class="starter-card glass-card" data-prompt="חפש באינטרנט מה הדברים הכי מעניינים שקרו השבוע בעולם ה-AI וסכם ב-5 נקודות חדות.">
-              <div class="starter-icon"><svg class="ico3d-lg"><use href="#ico-web"/></svg></div>
-              <div>
-                <strong>חיפוש חי ברשת</strong>
-                <span>מידע עדכני בזמן אמת ומקורות</span>
-              </div>
-            </button>
+            </div>
           </div>
         </div>
-        <div class="messages-list" id="messagesList"></div>
+
+        <!-- Floating Scroll-To-Bottom Button (Warm Brown Circle with White Arrow) -->
+        <button type="button" class="scroll-bottom-btn hidden" id="scrollBottomBtn" title="גלול למטה" aria-label="גלול למטה">
+          <svg><use href="#ico-arrow-down"/></svg>
+        </button>
+
+        <!-- Bottom Composer Pill (Exact match to Image 1) -->
+        <div class="composer-wrap">
+          <div class="reply-preview hidden" id="replyPreview">
+            <span id="replyPreviewText"></span>
+            <button id="cancelReplyBtn" type="button" title="בטל תגובה">✕</button>
+          </div>
+          <div class="attachment-preview hidden" id="attachmentPreview">
+            <span id="attachmentName"></span>
+            <button id="removeAttachmentBtn" type="button">✕</button>
+          </div>
+          <form class="composer-pill" id="chatForm" dir="ltr">
+            <input type="file" id="fileInput" hidden accept="image/*,.txt,.md,.py,.js,.ts,.json,.csv,.html,.css" />
+            <button type="button" class="composer-btn" id="composerPlusBtn" title="הוסף קובץ או פעולה">
+              <svg><use href="#ico-plus"/></svg>
+            </button>
+            <textarea
+              id="messageInput"
+              rows="1"
+              dir="auto"
+              placeholder="Message"
+              autocomplete="off"
+            ></textarea>
+            <button type="button" class="composer-btn" id="voiceBtn" title="דיבור קולי">
+              <svg><use href="#ico-mic"/></svg>
+            </button>
+            <button type="submit" class="composer-send-btn hidden" id="sendBtn" title="שלח">
+              <svg><use href="#ico-send"/></svg>
+            </button>
+          </form>
+        </div>
       </section>
 
-      <footer class="composer-wrap">
-        <div class="reply-preview hidden" id="replyPreview">
-          <span id="replyPreviewText"></span>
-          <button id="cancelReplyBtn" type="button" title="בטל תגובה">✕</button>
+      <!-- TAB VIEW 2: FEED -->
+      <section class="tab-view" id="view-feed">
+        <div class="view-scroll">
+          <div class="view-header">
+            <h2>פיד אישי</h2>
+            <button type="button" class="pill-action-btn" id="refreshFeedAiBtn">✨ רענן עם Jarvis</button>
+          </div>
+
+          <div class="jarvis-card feed-config-card">
+            <div class="jarvis-card-heading">התאמת הפיד שלך</div>
+            <p class="muted-text">כתוב אילו נושאים מעניינים אותך (למשל: מארוול, אסטרופיזיקה, כלי AI חדשים, פיתוח, עיצוב):</p>
+            <form id="feedPromptForm" class="inline-stack-form">
+              <textarea id="feedPromptInput" rows="2" placeholder="למשל: מארוול, כלי AI חדשים, עיצוב ממשקים וטכנולוגיה..."></textarea>
+              <div class="form-row-end">
+                <button type="submit" class="btn-subtle">שמור נושאים</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="cards-stack" id="feedList"></div>
         </div>
-        <div class="attachment-preview hidden" id="attachmentPreview">
-          <span id="attachmentName"></span>
-          <button id="removeAttachmentBtn" type="button">✕</button>
+      </section>
+
+      <!-- TAB VIEW 3: IDEAS -->
+      <section class="tab-view" id="view-ideas">
+        <div class="view-scroll">
+          <div class="view-header">
+            <h2>רעיונות</h2>
+            <button type="button" class="pill-action-btn" id="generateIdeasAiBtn">💡 הצע רעיונות</button>
+          </div>
+
+          <div class="jarvis-card">
+            <form id="addIdeaForm" class="inline-stack-form">
+              <input type="text" id="ideaTitleInput" placeholder="רעיון חדש..." required />
+              <textarea id="ideaDescInput" rows="2" placeholder="פירוט קצר (אופציונלי)..."></textarea>
+              <div class="form-row-between">
+                <select id="ideaCatInput">
+                  <option value="project">פרויקט</option>
+                  <option value="content">תוכן</option>
+                  <option value="personal">אישי</option>
+                  <option value="general" selected>כללי</option>
+                </select>
+                <button type="submit" class="btn-subtle">שמור רעיון</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="cards-stack" id="ideasList"></div>
         </div>
-        <form class="composer glass-surface" id="chatForm">
-          <label class="icon-btn" title="צרף תמונה או קובץ">
-            <svg class="ico3d-sm"><use href="#ico-attach"/></svg>
-            <input type="file" id="fileInput" hidden accept="image/*,.txt,.md,.py,.js,.ts,.json,.csv,.html,.css" />
-          </label>
-          <button type="button" class="icon-btn" id="voiceBtn" title="דיבור קולי (מיקרופון)">
-            <svg class="ico3d-sm"><use href="#ico-mic"/></svg>
-          </button>
-          <button type="button" class="icon-btn" id="quickImgBtn" title="צור תמונה">
-            <svg class="ico3d-sm"><use href="#ico-image"/></svg>
-          </button>
-          <textarea
-            id="messageInput"
-            rows="1"
-            placeholder="שאל הכל, בנה אתר, גנרט תמונה, או קבע תזכורת..."
-            autocomplete="off"
-          ></textarea>
-          <button type="submit" class="send-btn" id="sendBtn" title="שלח">
-            <svg class="ico3d-sm"><use href="#ico-send"/></svg>
-          </button>
-        </form>
-        <div class="composer-hint desktop-only">Enter לשליחה · Shift+Enter לשורה חדשה · Ctrl+K לפקודות מהירות</div>
-      </footer>
+      </section>
+
+      <!-- TAB VIEW 4: GOALS / TASKS (Moved to bottom nav where the checkbox icon is!) -->
+      <section class="tab-view" id="view-goals">
+        <div class="view-scroll">
+          <div class="view-header">
+            <h2>משימות ויעדים <span class="count-pill" id="tasksCount">0</span></h2>
+            <div class="filter-pills" id="taskFilterPills">
+              <button type="button" class="filter-pill active" data-filter="all">הכל</button>
+              <button type="button" class="filter-pill" data-filter="pending">פתוחות</button>
+              <button type="button" class="filter-pill" data-filter="done">הושלמו</button>
+            </div>
+          </div>
+
+          <div class="jarvis-card">
+            <form class="inline-stack-form" id="addTaskForm">
+              <input type="text" id="taskTitle" placeholder="משימה חדשה..." required />
+              <div class="form-row-between">
+                <select id="taskPriority">
+                  <option value="high">דחוף</option>
+                  <option value="medium" selected>רגיל</option>
+                  <option value="low">נמוך</option>
+                </select>
+                <input type="text" id="taskDue" placeholder="יעד (אופציונלי)" />
+                <button type="submit" class="btn-subtle">הוסף</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="cards-stack" id="tasksList"></div>
+        </div>
+      </section>
+
+      <!-- TAB VIEW 5: LIBRARY (Notes, Memory, Websites, Chats) -->
+      <section class="tab-view" id="view-library">
+        <div class="view-scroll">
+          <div class="view-header">
+            <h2>ספרייה</h2>
+          </div>
+
+          <div class="library-subtabs" id="librarySubtabs">
+            <button type="button" class="lib-tab active" data-lib="notes">פתקים <span id="notesCount">0</span></button>
+            <button type="button" class="lib-tab" data-lib="sites">אתרים <span id="sitesCount">0</span></button>
+            <button type="button" class="lib-tab" data-lib="memory">זיכרון <span id="memoryCount">0</span></button>
+            <button type="button" class="lib-tab" data-lib="chats">שיחות</button>
+          </div>
+
+          <!-- Library: Notes -->
+          <div class="lib-panel active" id="lib-notes">
+            <div class="jarvis-card">
+              <form class="inline-stack-form" id="addNoteForm">
+                <input type="text" id="noteTitle" placeholder="כותרת פתק..." required />
+                <textarea id="noteContent" rows="2" placeholder="תוכן הפתק..." required></textarea>
+                <div class="form-row-end">
+                  <button type="submit" class="btn-subtle">שמור פתק</button>
+                </div>
+              </form>
+            </div>
+            <div class="cards-stack" id="notesList"></div>
+          </div>
+
+          <!-- Library: Websites -->
+          <div class="lib-panel" id="lib-sites">
+            <div class="cards-stack" id="sitesList"></div>
+          </div>
+
+          <!-- Library: Memory -->
+          <div class="lib-panel" id="lib-memory">
+            <div class="jarvis-card">
+              <form class="inline-stack-form" id="addFactForm">
+                <input type="text" id="factKey" placeholder="מפתח (למשל: name, goal)" required />
+                <input type="text" id="factValue" placeholder="מה לזכור עליך..." required />
+                <div class="form-row-between">
+                  <select id="factCategory">
+                    <option value="profile">פרופיל</option>
+                    <option value="preference">העדפה</option>
+                    <option value="work">עבודה / לימודים</option>
+                    <option value="goal">מטרה</option>
+                    <option value="general" selected>כללי</option>
+                  </select>
+                  <button type="submit" class="btn-subtle">שמור</button>
+                </div>
+              </form>
+            </div>
+            <div class="cards-stack" id="memoryList"></div>
+          </div>
+
+          <!-- Library: All Chats -->
+          <div class="lib-panel" id="lib-chats">
+            <div class="cards-stack" id="sessionsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom 5-Icon Navigation Bar (Exact match to Image 1) -->
+      <nav class="bottom-nav" id="bottomNav" dir="ltr" aria-label="ניווט תחתון"></nav>
     </main>
   </div>
 
-  <!-- Personal Area Modal -->
-  <div class="modal-backdrop hidden" id="personalModal">
-    <div class="modal-card modal-lg glass-surface">
+  <!-- Create a Space Modal -->
+  <div class="modal-backdrop hidden" id="createSpaceModal">
+    <div class="modal-card">
       <div class="modal-header">
-        <h3>⚙️ אזור אישי והגדרות הסוכן</h3>
+        <h3>✨ יצירת מרחב חדש (Space)</h3>
+        <button class="icon-btn" id="closeCreateSpaceBtn" type="button">✕</button>
+      </div>
+      <form id="createSpaceForm" class="modal-body">
+        <div class="field">
+          <label>בחר אייקון</label>
+          <div class="emoji-picker-row" id="spaceEmojiRow">
+            <button type="button" class="emoji-chip active" data-emoji="✨">✨</button>
+            <button type="button" class="emoji-chip" data-emoji="⚖️">⚖️</button>
+            <button type="button" class="emoji-chip" data-emoji="🎬">🎬</button>
+            <button type="button" class="emoji-chip" data-emoji="👤">👤</button>
+            <button type="button" class="emoji-chip" data-emoji="💻">💻</button>
+            <button type="button" class="emoji-chip" data-emoji="🚀">🚀</button>
+            <button type="button" class="emoji-chip" data-emoji="📚">📚</button>
+            <button type="button" class="emoji-chip" data-emoji="🎨">🎨</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>שם המרחב</label>
+          <input type="text" id="spaceNameInput" placeholder="למשל: אתר מארוול MCU" required />
+        </div>
+        <div class="field">
+          <label>הנחיות ייעודיות למרחב (אופציונלי)</label>
+          <textarea id="spaceInstructionsInput" rows="3" placeholder="תאר את המטרה או הסגנון של המרחב הזה..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn-primary">צור מרחב</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Personal Area / Settings Modal -->
+  <div class="modal-backdrop hidden" id="personalModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>⚙️ הגדרות ואזור אישי</h3>
         <button class="icon-btn" id="closePersonalBtn" type="button">✕</button>
       </div>
       <div class="modal-subtabs">
@@ -499,7 +593,7 @@
 
         <div class="subpanel" id="sub-appearance">
           <div class="field">
-            <label>🦸 בחר אווטאר 3D ריאליסטי (מחליף את הדמות במרכז הצ'אט!)</label>
+            <label>🦸 בחר אווטאר 3D ריאליסטי</label>
             <div class="avatar-picker-grid" id="avatarPickerGrid"></div>
           </div>
           <div class="field">
@@ -558,11 +652,11 @@
     </div>
   </div>
 
-  <!-- Channels Modal -->
+  <!-- Connectors / Channels Modal -->
   <div class="modal-backdrop hidden" id="channelsModal">
-    <div class="modal-card glass-surface">
+    <div class="modal-card">
       <div class="modal-header">
-        <h3>📡 חיבורים וערוצים</h3>
+        <h3>🔌 Connectors · חיבורים וערוצים</h3>
         <button class="icon-btn" id="closeChannelsBtn" type="button">✕</button>
       </div>
       <div class="modal-body">
@@ -571,7 +665,7 @@
             <strong>⚡ Keep-Alive בענן</strong>
             <span class="ch-badge ok" id="keepAliveBadge">פעיל</span>
           </div>
-          <p class="ch-desc">שולח פינג עצמי אוטומטי כל 9 דקות ל-<code>/health</code> כדי להישאר ער ב-Render.</p>
+          <p class="ch-desc">שולח פינג עצמי אוטומטי כל 9 דקות ל-<code>/health</code> כדי להישאר ער בענן.</p>
         </div>
         <div class="channel-box">
           <div class="channel-head">
@@ -606,7 +700,7 @@
 
   <!-- Live Website Preview Modal -->
   <div class="modal-backdrop hidden" id="sitePreviewModal">
-    <div class="modal-card modal-xl glass-surface">
+    <div class="modal-card modal-xl">
       <div class="modal-header">
         <h3 id="sitePreviewTitle">🎨 תצוגה חיה</h3>
         <div class="preview-actions">
@@ -618,9 +712,9 @@
     </div>
   </div>
 
-  <!-- Command Palette -->
+  <!-- Command Palette (Ctrl+K) -->
   <div class="modal-backdrop hidden" id="cmdPaletteModal">
-    <div class="modal-card cmd-card glass-surface">
+    <div class="modal-card cmd-card">
       <input type="text" id="cmdSearchInput" class="cmd-input" placeholder="חפש פקודה מהירה..." />
       <div class="cmd-list" id="cmdList"></div>
     </div>
