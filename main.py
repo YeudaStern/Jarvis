@@ -33,12 +33,18 @@ from memory.db import (
     authenticate_user,
     change_user_password,
     clear_all_facts,
+    create_feed_item,
+    create_idea,
+    create_space,
     create_user,
     delete_fact,
+    delete_feed_item,
+    delete_idea,
     delete_message,
     delete_note,
     delete_reminder,
     delete_session,
+    delete_space,
     delete_task,
     ensure_session,
     get_recent_messages,
@@ -47,9 +53,12 @@ from memory.db import (
     get_user_stats,
     init_db,
     list_facts_detailed,
+    list_feed_items,
+    list_ideas,
     list_notes,
     list_reminders,
     list_sessions,
+    list_spaces,
     list_tasks,
     reset_password_with_recovery,
     save_fact,
@@ -122,6 +131,7 @@ def _safe_settings_payload(settings: dict) -> dict:
         "theme_mode": settings.get("theme_mode", "dark"),
         "accent_theme": settings.get("accent_theme", "ironman"),
         "avatar_hero": settings.get("avatar_hero", "jarvis"),
+        "feed_prompt": settings.get("feed_prompt", ""),
         "daily_briefing_enabled": bool(settings.get("daily_briefing_enabled", 0)),
         "daily_briefing_hour": settings.get("daily_briefing_hour", "08:00"),
         "has_gemini_key": bool(settings.get("gemini_api_key")),
@@ -163,11 +173,31 @@ class SettingsUpdateRequest(BaseModel):
     theme_mode: Optional[str] = None
     accent_theme: Optional[str] = None
     avatar_hero: Optional[str] = None
+    feed_prompt: Optional[str] = None
     daily_briefing_enabled: Optional[bool] = None
     daily_briefing_hour: Optional[str] = None
     gemini_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
+
+
+class SpaceRequest(BaseModel):
+    name: str
+    icon: str = "✨"
+    instructions: str = ""
+
+
+class IdeaRequest(BaseModel):
+    title: str
+    description: str = ""
+    category: str = "general"
+
+
+class FeedItemRequest(BaseModel):
+    title: str
+    summary: str
+    topic: str = "כללי"
+    prompt: str = ""
 
 
 class CreateSessionRequest(BaseModel):
@@ -596,6 +626,71 @@ def api_delete_reminder(reminder_id: int, user: dict = Depends(require_user)):
 @app.get("/api/alerts")
 def api_pop_alerts(user: dict = Depends(require_user)):
     return {"alerts": scheduler.pop_alerts(user_id=user["id"]) if scheduler else []}
+
+
+# --- Spaces, Ideas & Feed ---
+
+@app.get("/api/spaces")
+def api_list_spaces(user: dict = Depends(require_user)):
+    return {"spaces": list_spaces(user_id=user["id"])}
+
+
+@app.post("/api/spaces")
+def api_create_space(req: SpaceRequest, user: dict = Depends(require_user)):
+    if not req.name.strip():
+        raise HTTPException(status_code=400, detail="Space name is required")
+    return {"space": create_space(req.name, icon=req.icon, instructions=req.instructions, user_id=user["id"])}
+
+
+@app.delete("/api/spaces/{space_id}")
+def api_delete_space(space_id: int, user: dict = Depends(require_user)):
+    return {"deleted": delete_space(space_id, user_id=user["id"]), "space_id": space_id}
+
+
+@app.get("/api/ideas")
+def api_list_ideas(user: dict = Depends(require_user)):
+    return {"ideas": list_ideas(user_id=user["id"])}
+
+
+@app.post("/api/ideas")
+def api_create_idea(req: IdeaRequest, user: dict = Depends(require_user)):
+    if not req.title.strip():
+        raise HTTPException(status_code=400, detail="Title is required")
+    return {"idea": create_idea(req.title, description=req.description, category=req.category, user_id=user["id"])}
+
+
+@app.delete("/api/ideas/{idea_id}")
+def api_delete_idea(idea_id: int, user: dict = Depends(require_user)):
+    return {"deleted": delete_idea(idea_id, user_id=user["id"]), "idea_id": idea_id}
+
+
+@app.get("/api/feed")
+def api_list_feed(user: dict = Depends(require_user)):
+    settings = get_user_settings(user["id"])
+    return {
+        "items": list_feed_items(user_id=user["id"]),
+        "feed_prompt": settings.get("feed_prompt", ""),
+    }
+
+
+@app.post("/api/feed")
+def api_create_feed_item(req: FeedItemRequest, user: dict = Depends(require_user)):
+    if not req.title.strip() or not req.summary.strip():
+        raise HTTPException(status_code=400, detail="Title and summary are required")
+    return {
+        "item": create_feed_item(
+            req.title,
+            req.summary,
+            topic=req.topic,
+            prompt=req.prompt,
+            user_id=user["id"],
+        )
+    }
+
+
+@app.delete("/api/feed/{item_id}")
+def api_delete_feed_item(item_id: int, user: dict = Depends(require_user)):
+    return {"deleted": delete_feed_item(item_id, user_id=user["id"]), "item_id": item_id}
 
 
 # --- Channels Management & WhatsApp Webhooks ---

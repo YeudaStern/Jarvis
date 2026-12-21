@@ -22,8 +22,26 @@ document.addEventListener("click", (e) => {
   const show = inp.type === "password";
   inp.type = show ? "text" : "password";
   btn.textContent = show ? "🙈" : "👁️";
-  btn.classList.toggle("visible", show);
 });
+
+const DEFAULT_TABS = [
+  { id: "chat", label: "Main chat", icon: "ico-tab-chat", activeIcon: "ico-tab-chat-fill" },
+  { id: "feed", label: "Feed", icon: "ico-tab-feed", activeIcon: "ico-tab-feed" },
+  { id: "ideas", label: "Ideas", icon: "ico-tab-ideas", activeIcon: "ico-tab-ideas" },
+  { id: "goals", label: "Goals", icon: "ico-tab-goals", activeIcon: "ico-tab-goals" },
+  { id: "library", label: "Library", icon: "ico-tab-library", activeIcon: "ico-tab-library" },
+];
+
+function loadSavedTabOrder() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("jarvis_tab_order") || "null");
+    if (Array.isArray(raw) && raw.length === DEFAULT_TABS.length) {
+      const valid = raw.every((id) => DEFAULT_TABS.some((t) => t.id === id));
+      if (valid) return raw;
+    }
+  } catch {}
+  return DEFAULT_TABS.map((t) => t.id);
+}
 
 const state = {
   user: null,
@@ -31,6 +49,10 @@ const state = {
   stats: null,
   models: [],
   sessionId: null,
+  activeTab: "chat",
+  tabOrder: loadSavedTabOrder(),
+  activeSpace: null,
+  taskFilter: "all",
   mode: "assistant",
   avatarHero: "jarvis",
   authMode: "login",
@@ -39,13 +61,23 @@ const state = {
   replyToText: "",
   activeActionMsg: null,
   attachedFile: null,
+  // Cached collections for instant drawer search
+  sessions: [],
+  spaces: [],
+  sites: [],
+  tasks: [],
+  reminders: [],
+  notes: [],
+  facts: [],
+  ideas: [],
+  feedItems: [],
 };
 
 const THINKING_OPTIONS = [
-  { id: "minimal", label: "מהיר", icon: "⚡", desc: "תשובות מיידיות וקלילות" },
-  { id: "low", label: "מאוזן", icon: "✦", desc: "איזון מושלם בין מהירות לחוכמה" },
-  { id: "medium", label: "עמוק", icon: "🧠", desc: "ניתוח מעמיק ומדויק יותר" },
-  { id: "high", label: "מקסימלי", icon: "🔥", desc: "חשיבה מקסימלית למשימות מורכבות" },
+  { id: "minimal", label: "מהיר", icon: "⚡", desc: "תשובות מיידיות" },
+  { id: "low", label: "מאוזן", icon: "✦", desc: "איזון מהירות וחוכמה" },
+  { id: "medium", label: "עמוק", icon: "🧠", desc: "ניתוח מעמיק" },
+  { id: "high", label: "מקסימלי", icon: "🔥", desc: "חשיבה מקסימלית" },
 ];
 
 const MODE_OPTIONS = [
@@ -68,56 +100,71 @@ const el = {
   authError: document.getElementById("authError"),
   authSubmitBtn: document.getElementById("authSubmitBtn"),
 
-  sidebar: document.getElementById("sidebar"),
-  sidebarBackdrop: document.getElementById("sidebarBackdrop"),
-  popoverBackdrop: document.getElementById("popoverBackdrop"),
-  closeSidebarBtn: document.getElementById("closeSidebarBtn"),
+  navDrawer: document.getElementById("navDrawer"),
+  drawerBackdrop: document.getElementById("drawerBackdrop"),
+  drawerTabsList: document.getElementById("drawerTabsList"),
+  drawerSpacesList: document.getElementById("drawerSpacesList"),
+  drawerSearchInput: document.getElementById("drawerSearchInput"),
+  drawerSearchResults: document.getElementById("drawerSearchResults"),
+  drawerMainSections: document.getElementById("drawerMainSections"),
+  bottomNav: document.getElementById("bottomNav"),
+
+  burgerBtn: document.getElementById("burgerBtn"),
+  topSettingsBtn: document.getElementById("topSettingsBtn"),
   topHelmetBtn: document.getElementById("topHelmetBtn"),
   topHelmetStage: document.getElementById("topHelmetStage"),
   centerAvatarImg: document.getElementById("centerAvatarImg"),
   centerAvatarName: document.getElementById("centerAvatarName"),
   centerThinkingBadge: document.getElementById("centerThinkingBadge"),
-  sidebarAvatarImg: document.getElementById("sidebarAvatarImg"),
-  helmetPopover: document.getElementById("helmetPopover"),
   agentNameTitle: document.getElementById("agentNameTitle"),
   welcomeAgentName: document.getElementById("welcomeAgentName"),
   welcomeUserName: document.getElementById("welcomeUserName"),
-  userGreeting: document.getElementById("userGreeting"),
-  sidebarUserName: document.getElementById("sidebarUserName"),
-  userAvatarLetter: document.getElementById("userAvatarLetter"),
-  newChatBtn: document.getElementById("newChatBtn"),
+
+  spaceBanner: document.getElementById("spaceBanner"),
+  spaceBannerIcon: document.getElementById("spaceBannerIcon"),
+  spaceBannerName: document.getElementById("spaceBannerName"),
+  exitSpaceBtn: document.getElementById("exitSpaceBtn"),
+
+  popoverBackdrop: document.getElementById("popoverBackdrop"),
+  helmetPopover: document.getElementById("helmetPopover"),
+  composerPlusPopover: document.getElementById("composerPlusPopover"),
+  composerPlusBtn: document.getElementById("composerPlusBtn"),
+  plusModelSummary: document.getElementById("plusModelSummary"),
+
   modelSelect: document.getElementById("modelSelect"),
   thinkingSelect: document.getElementById("thinkingSelect"),
-  modelTriggerBtn: document.getElementById("modelTriggerBtn"),
-  modelTriggerLabel: document.getElementById("modelTriggerLabel"),
-  modelPopover: document.getElementById("modelPopover"),
   modelOptionsList: document.getElementById("modelOptionsList"),
-  thinkingTriggerBtn: document.getElementById("thinkingTriggerBtn"),
-  thinkingTriggerLabel: document.getElementById("thinkingTriggerLabel"),
-  thinkingPopover: document.getElementById("thinkingPopover"),
   thinkingOptionsList: document.getElementById("thinkingOptionsList"),
   modeOptionsList: document.getElementById("modeOptionsList"),
   webSearchToggle: document.getElementById("webSearchToggle"),
-  replyPreview: document.getElementById("replyPreview"),
-  replyPreviewText: document.getElementById("replyPreviewText"),
-  cancelReplyBtn: document.getElementById("cancelReplyBtn"),
+
   messagesViewport: document.getElementById("messagesViewport"),
   welcomeScreen: document.getElementById("welcomeScreen"),
   messagesList: document.getElementById("messagesList"),
+  scrollBottomBtn: document.getElementById("scrollBottomBtn"),
+
+  replyPreview: document.getElementById("replyPreview"),
+  replyPreviewText: document.getElementById("replyPreviewText"),
+  cancelReplyBtn: document.getElementById("cancelReplyBtn"),
+  attachmentPreview: document.getElementById("attachmentPreview"),
+  attachmentName: document.getElementById("attachmentName"),
+  removeAttachmentBtn: document.getElementById("removeAttachmentBtn"),
+
   chatForm: document.getElementById("chatForm"),
   messageInput: document.getElementById("messageInput"),
   sendBtn: document.getElementById("sendBtn"),
   fileInput: document.getElementById("fileInput"),
   voiceBtn: document.getElementById("voiceBtn"),
-  quickImgBtn: document.getElementById("quickImgBtn"),
-  attachmentPreview: document.getElementById("attachmentPreview"),
-  attachmentName: document.getElementById("attachmentName"),
-  removeAttachmentBtn: document.getElementById("removeAttachmentBtn"),
+
   sessionsList: document.getElementById("sessionsList"),
   memoryList: document.getElementById("memoryList"),
   tasksList: document.getElementById("tasksList"),
   notesList: document.getElementById("notesList"),
   sitesList: document.getElementById("sitesList"),
+  ideasList: document.getElementById("ideasList"),
+  feedList: document.getElementById("feedList"),
+  feedPromptInput: document.getElementById("feedPromptInput"),
+
   memoryCount: document.getElementById("memoryCount"),
   tasksCount: document.getElementById("tasksCount"),
   notesCount: document.getElementById("notesCount"),
@@ -136,19 +183,296 @@ function showToast(msg) {
   div.className = "toast";
   div.textContent = msg;
   el.toastContainer.appendChild(div);
-  setTimeout(() => div.remove(), 5000);
+  setTimeout(() => div.remove(), 3600);
 }
 
-function scrollToBottom() {
-  el.messagesViewport.scrollTop = el.messagesViewport.scrollHeight;
+function scrollToBottom(smooth = false) {
+  el.messagesViewport.scrollTo({
+    top: el.messagesViewport.scrollHeight,
+    behavior: smooth ? "smooth" : "auto",
+  });
 }
 
-// --- Always-Visible Center 3D Avatar Medallion & Click-Shielded Popovers ---
+function syncScrollBottomBtn() {
+  const vp = el.messagesViewport;
+  const distFromBottom = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
+  el.scrollBottomBtn.classList.toggle("hidden", distFromBottom < 120);
+}
+
+el.messagesViewport.addEventListener("scroll", syncScrollBottomBtn, { passive: true });
+el.scrollBottomBtn.addEventListener("click", () => scrollToBottom(true));
+
+// Global click-shield to prevent mobile ghost-clicks after closing backdrops
+let ignoreClicksUntil = 0;
+function armClickShield(ms = 300) {
+  ignoreClicksUntil = Date.now() + ms;
+}
+document.addEventListener("click", (e) => {
+  if (Date.now() < ignoreClicksUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+}, true);
+
+// Keep appShell sized cleanly when mobile virtual keyboard opens
+if (window.visualViewport) {
+  const syncViewport = () => {
+    const vv = window.visualViewport;
+    if (el.appShell) el.appShell.style.height = `${vv.height}px`;
+  };
+  window.visualViewport.addEventListener("resize", syncViewport);
+}
+
+// --- Tabs, Bottom Nav & Long-Press Reorderable Drawer ---
+
+function getOrderedTabs() {
+  return state.tabOrder
+    .map((id) => DEFAULT_TABS.find((t) => t.id === id))
+    .filter(Boolean);
+}
+
+function switchTab(tabId) {
+  if (!DEFAULT_TABS.some((t) => t.id === tabId)) tabId = "chat";
+  state.activeTab = tabId;
+  document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
+  const target = document.getElementById(`view-${tabId}`);
+  if (target) target.classList.add("active");
+  renderNavigation();
+  closeDrawer();
+  if (tabId === "chat") syncScrollBottomBtn();
+}
+
+function renderNavigation() {
+  const tabs = getOrderedTabs();
+  const pendingTasksCount =
+    state.tasks.filter((t) => t.status === "pending").length +
+    state.reminders.filter((r) => r.status === "pending").length;
+
+  // 1. Bottom 5-Icon Navigation Bar
+  el.bottomNav.innerHTML = "";
+  tabs.forEach((tab) => {
+    const isActive = state.activeTab === tab.id;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `bottom-nav-btn ${isActive ? "active" : ""}`;
+    btn.dataset.tab = tab.id;
+    btn.title = tab.label;
+    btn.setAttribute("aria-label", tab.label);
+    const ico = isActive ? tab.activeIcon : tab.icon;
+    btn.innerHTML = `
+      <svg><use href="#${ico}"/></svg>
+      ${tab.id === "goals" && pendingTasksCount > 0 ? `<span class="bottom-nav-badge">${pendingTasksCount}</span>` : ""}
+    `;
+    btn.addEventListener("click", () => switchTab(tab.id));
+    el.bottomNav.appendChild(btn);
+  });
+
+  // 2. Drawer TABS List (with Long-Press / Drag Reorder)
+  el.drawerTabsList.innerHTML = "";
+  tabs.forEach((tab) => {
+    const isActive = state.activeTab === tab.id && !state.activeSpace;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `drawer-item ${isActive ? "active" : ""}`;
+    btn.dataset.tabId = tab.id;
+    const ico = isActive ? tab.activeIcon : tab.icon;
+    btn.innerHTML = `
+      <span class="drawer-ico"><svg><use href="#${ico}"/></svg></span>
+      <span class="drawer-item-text">${tab.label}</span>
+    `;
+    wireTabReorderAndClick(btn, tab.id);
+    el.drawerTabsList.appendChild(btn);
+  });
+}
+
+// Long-press / drag-to-reorder tabs (works on both touch and mouse)
+function wireTabReorderAndClick(btn, tabId) {
+  let pressTimer = null;
+  let isDragging = false;
+  let startY = 0;
+
+  const endDrag = () => {
+    clearTimeout(pressTimer);
+    if (!isDragging) return;
+    isDragging = false;
+    btn.classList.remove("dragging");
+    document.querySelectorAll(".drawer-item.drag-over").forEach((x) => x.classList.remove("drag-over"));
+    const newOrder = Array.from(el.drawerTabsList.querySelectorAll("[data-tab-id]")).map((n) => n.dataset.tabId);
+    if (newOrder.length === DEFAULT_TABS.length) {
+      state.tabOrder = newOrder;
+      localStorage.setItem("jarvis_tab_order", JSON.stringify(newOrder));
+      renderNavigation();
+      showToast("סדר הלשוניות עודכן ✓");
+    }
+  };
+
+  btn.addEventListener("pointerdown", (e) => {
+    if (e.button && e.button !== 0) return;
+    startY = e.clientY;
+    pressTimer = setTimeout(() => {
+      isDragging = true;
+      btn.classList.add("dragging");
+      if (navigator.vibrate) navigator.vibrate(18);
+      btn.setPointerCapture?.(e.pointerId);
+    }, 280);
+  });
+
+  btn.addEventListener("pointermove", (e) => {
+    if (!isDragging) {
+      if (Math.abs(e.clientY - startY) > 10) clearTimeout(pressTimer);
+      return;
+    }
+    e.preventDefault();
+    const siblings = Array.from(el.drawerTabsList.querySelectorAll("[data-tab-id]")).filter((n) => n !== btn);
+    for (const sib of siblings) {
+      const rect = sib.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      if (e.clientY < mid) {
+        el.drawerTabsList.insertBefore(btn, sib);
+        return;
+      }
+    }
+    el.drawerTabsList.appendChild(btn);
+  });
+
+  btn.addEventListener("pointerup", () => {
+    clearTimeout(pressTimer);
+    if (isDragging) {
+      endDrag();
+    } else {
+      if (tabId === "chat") exitSpace(false);
+      switchTab(tabId);
+    }
+  });
+  btn.addEventListener("pointercancel", endDrag);
+}
+
+// --- Left Burger Drawer Open / Close + Edge Swipe ---
+
+function openDrawer() {
+  closeAllPopovers();
+  el.navDrawer.classList.add("open");
+  el.drawerBackdrop.classList.remove("hidden");
+  el.appShell.classList.add("drawer-is-open");
+}
+
+function closeDrawer() {
+  el.navDrawer.classList.remove("open");
+  el.drawerBackdrop.classList.add("hidden");
+  el.appShell.classList.remove("drawer-is-open");
+}
+
+el.burgerBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (el.navDrawer.classList.contains("open")) closeDrawer();
+  else openDrawer();
+});
+
+el.drawerBackdrop.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeDrawer();
+  armClickShield();
+});
+
+// Swipe from left edge to open drawer; swipe left to close
+let edgeStartX = 0, edgeStartY = 0, edgeSwiping = false;
+document.addEventListener("touchstart", (e) => {
+  if (!e.touches.length) return;
+  edgeStartX = e.touches[0].clientX;
+  edgeStartY = e.touches[0].clientY;
+  edgeSwiping = edgeStartX <= 34 || el.navDrawer.classList.contains("open");
+}, { passive: true });
+
+document.addEventListener("touchend", (e) => {
+  if (!edgeSwiping || !e.changedTouches.length) return;
+  edgeSwiping = false;
+  const dx = e.changedTouches[0].clientX - edgeStartX;
+  const dy = Math.abs(e.changedTouches[0].clientY - edgeStartY);
+  if (dy > 70) return;
+  if (!el.navDrawer.classList.contains("open") && edgeStartX <= 34 && dx > 55) {
+    openDrawer();
+  } else if (el.navDrawer.classList.contains("open") && dx < -55) {
+    closeDrawer();
+  }
+}, { passive: true });
+
+// --- Drawer Search ---
+el.drawerSearchInput.addEventListener("input", () => {
+  const q = el.drawerSearchInput.value.trim().toLowerCase();
+  if (!q) {
+    el.drawerSearchResults.classList.add("hidden");
+    el.drawerMainSections.classList.remove("hidden");
+    return;
+  }
+  el.drawerMainSections.classList.add("hidden");
+  el.drawerSearchResults.classList.remove("hidden");
+  el.drawerSearchResults.innerHTML = "";
+
+  const hits = [];
+  state.spaces.forEach((s) => {
+    if ((s.name || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "Space", title: `${s.icon || "✨"} ${s.name}`, run: () => openSpace(s) });
+    }
+  });
+  state.sessions.forEach((s) => {
+    if ((s.title || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "שיחה", title: s.title, run: () => { exitSpace(false); switchTab("chat"); selectSession(s.id); } });
+    }
+  });
+  state.tasks.forEach((t) => {
+    if ((t.title || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "משימה", title: t.title, run: () => switchTab("goals") });
+    }
+  });
+  state.ideas.forEach((i) => {
+    if ((i.title || "").toLowerCase().includes(q) || (i.description || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "רעיון", title: i.title, run: () => switchTab("ideas") });
+    }
+  });
+  state.notes.forEach((n) => {
+    if ((n.title || "").toLowerCase().includes(q) || (n.content || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "פתק", title: n.title, run: () => { switchTab("library"); switchLibraryTab("notes"); } });
+    }
+  });
+  state.sites.forEach((s) => {
+    if ((s.slug || "").toLowerCase().includes(q)) {
+      hits.push({ tag: "אתר", title: `🌐 ${s.slug}`, run: () => { closeDrawer(); openSitePreview(s.slug, s.url); } });
+    }
+  });
+
+  if (!hits.length) {
+    el.drawerSearchResults.innerHTML = `<div class="empty-hint">לא נמצאו תוצאות עבור "${escapeHtml(q)}"</div>`;
+    return;
+  }
+  hits.slice(0, 20).forEach((h) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "search-res-item";
+    btn.innerHTML = `<span class="search-res-tag">${escapeHtml(h.tag)}</span><span class="search-res-title">${escapeHtml(h.title)}</span>`;
+    btn.addEventListener("click", () => {
+      el.drawerSearchInput.value = "";
+      el.drawerSearchResults.classList.add("hidden");
+      el.drawerMainSections.classList.remove("hidden");
+      closeDrawer();
+      h.run();
+    });
+    el.drawerSearchResults.appendChild(btn);
+  });
+});
+
+// Drawer Footer & Connectors buttons
+document.getElementById("drawerSettingsBtn").addEventListener("click", () => { closeDrawer(); openPersonalArea(); });
+document.getElementById("drawerNewChatBtn").addEventListener("click", () => { closeDrawer(); exitSpace(false); switchTab("chat"); createNewSession(); });
+document.getElementById("drawerConnectorsBtn").addEventListener("click", () => { closeDrawer(); refreshChannelsStatus(); channelsModal.classList.remove("hidden"); });
+el.topSettingsBtn.addEventListener("click", openPersonalArea);
+
+// --- Center 3D Avatar & Popovers ---
 
 function renderTopHelmet() {
   const info = window.getAvatarInfo ? window.getAvatarInfo(state.avatarHero || "jarvis") : { name: "Jarvis", img: "/static/avatars/jarvis.jpg" };
   if (el.centerAvatarImg) el.centerAvatarImg.src = info.img;
-  if (el.sidebarAvatarImg) el.sidebarAvatarImg.src = info.img;
   if (el.centerAvatarName) {
     const label = state.avatarHero === "jarvis" ? (state.settings?.agent_name || "Jarvis") : info.name;
     el.centerAvatarName.textContent = label;
@@ -163,90 +487,9 @@ function setHelmetThinking(active, statusText = "חושב...") {
   }
 }
 
-function openSidebar() {
-  closeAllPopovers();
-  el.sidebar.classList.add("open");
-  el.sidebarBackdrop.classList.remove("hidden");
-}
-
-function closeSidebar() {
-  el.sidebar.classList.remove("open");
-  el.sidebarBackdrop.classList.add("hidden");
-}
-
-el.closeSidebarBtn.addEventListener("click", closeSidebar);
-el.sidebarBackdrop.addEventListener("click", (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  closeSidebar();
-  armClickShield();
-});
-
-// Edge Swipe Gesture to Open/Close Sidebar Drawer
-let edgeStartX = 0;
-let edgeStartY = 0;
-let edgeSwiping = false;
-document.addEventListener("touchstart", (e) => {
-  if (!e.touches.length) return;
-  const t = e.touches[0];
-  edgeStartX = t.clientX;
-  edgeStartY = t.clientY;
-  const fromRightEdge = edgeStartX >= window.innerWidth - 38;
-  const fromLeftEdge = edgeStartX <= 38;
-  edgeSwiping = fromRightEdge || fromLeftEdge || el.sidebar.classList.contains("open");
-}, { passive: true });
-
-document.addEventListener("touchend", (e) => {
-  if (!edgeSwiping || !e.changedTouches.length) return;
-  edgeSwiping = false;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - edgeStartX;
-  const dy = Math.abs(t.clientY - edgeStartY);
-  if (dy > 70) return;
-  if (!el.sidebar.classList.contains("open")) {
-    if ((edgeStartX >= window.innerWidth - 38 && dx < -55) || (edgeStartX <= 38 && dx > 55)) {
-      openSidebar();
-    }
-  } else if (dx > 60) {
-    closeSidebar();
-  }
-}, { passive: true });
-
-// Global click-shield window so closing a modal/popover NEVER triggers a ghost-click on elements underneath
-let ignoreClicksUntil = 0;
-function armClickShield(ms = 340) {
-  ignoreClicksUntil = Date.now() + ms;
-}
-document.addEventListener("click", (e) => {
-  if (Date.now() < ignoreClicksUntil) {
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-  }
-}, true);
-
-// Keep floating 3D avatar pinned and app-shell sized cleanly when mobile virtual keyboard opens
-if (window.visualViewport) {
-  const syncViewport = () => {
-    const vv = window.visualViewport;
-    const dock = document.querySelector(".floating-hero-dock");
-    if (dock) dock.style.top = `${Math.max(4, vv.offsetTop + 4)}px`;
-    if (window.innerWidth <= 860 && el.appShell) {
-      el.appShell.style.height = `${vv.height}px`;
-    } else if (el.appShell) {
-      el.appShell.style.height = "";
-    }
-  };
-  window.visualViewport.addEventListener("resize", syncViewport);
-  window.visualViewport.addEventListener("scroll", syncViewport);
-}
-
-// --- Custom Animated Liquid-Glass Popovers (With Zero-Ghost-Click Backdrop!) ---
-
 function closeAllPopovers() {
   el.helmetPopover.classList.add("hidden");
-  el.modelPopover.classList.add("hidden");
-  el.thinkingPopover.classList.add("hidden");
+  el.composerPlusPopover.classList.add("hidden");
   el.popoverBackdrop.classList.add("hidden");
 }
 
@@ -271,20 +514,43 @@ el.topHelmetBtn.addEventListener("click", (e) => {
   openPopover(el.helmetPopover);
 });
 
-document.getElementById("helmetNewChatBtn").addEventListener("click", () => { closeAllPopovers(); createNewSession(); });
-document.getElementById("helmetHistoryBtn").addEventListener("click", () => { closeAllPopovers(); openSidebar(); });
-document.getElementById("helmetChannelsBtn").addEventListener("click", () => { closeAllPopovers(); refreshChannelsStatus(); channelsModal.classList.remove("hidden"); });
-document.getElementById("helmetSettingsBtn").addEventListener("click", () => { closeAllPopovers(); openPersonalArea(); });
-
-el.modelTriggerBtn.addEventListener("click", (e) => {
+el.composerPlusBtn.addEventListener("click", (e) => {
   e.stopPropagation();
-  openPopover(el.modelPopover);
+  openPopover(el.composerPlusPopover);
 });
 
-el.thinkingTriggerBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  openPopover(el.thinkingPopover);
+document.getElementById("plusAttachFileBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  el.fileInput.click();
 });
+document.getElementById("plusGenImageBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  el.messageInput.value = "צור לי תמונה של: ";
+  syncComposerButtons();
+  el.messageInput.focus();
+});
+document.getElementById("plusBuildSiteBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  el.messageInput.value = "בנה לי אתר מעוצב חי בנושא: ";
+  syncComposerButtons();
+  el.messageInput.focus();
+});
+document.getElementById("plusModelBtn").addEventListener("click", () => {
+  openPopover(el.helmetPopover);
+});
+document.getElementById("plusExportBtn").addEventListener("click", () => {
+  closeAllPopovers();
+  if (!state.sessionId) return showToast("אין שיחה פעילה לייצוא");
+  window.open(`/api/sessions/${state.sessionId}/export?fmt=md`, "_blank");
+});
+
+function updatePlusModelSummary() {
+  const activeM = state.models.find((m) => m.id === el.modelSelect.value);
+  const activeT = THINKING_OPTIONS.find((t) => t.id === (el.thinkingSelect.value || "low"));
+  if (el.plusModelSummary) {
+    el.plusModelSummary.textContent = `${activeM ? activeM.name : "Gemini"} · ${activeT ? activeT.label : "מאוזן"}`;
+  }
+}
 
 function renderModelPopover() {
   const current = el.modelSelect.value;
@@ -295,7 +561,7 @@ function renderModelPopover() {
     btn.className = `pop-option ${m.id === current ? "active" : ""}`;
     const provIcon = m.provider === "anthropic" ? "A" : m.provider === "openai" ? "O" : "G";
     btn.innerHTML = `
-      <div class="pop-orb ${m.provider || "google"}">${provIcon}</div>
+      <div class="pop-orb">${provIcon}</div>
       <div class="pop-info">
         <div class="pop-name">${escapeHtml(m.name)} <span class="pop-badge">${escapeHtml(m.badge)}</span></div>
         <div class="pop-desc">${escapeHtml(m.description || "")}</div>
@@ -303,14 +569,13 @@ function renderModelPopover() {
     `;
     btn.addEventListener("click", () => {
       el.modelSelect.value = m.id;
-      el.modelTriggerLabel.textContent = m.name;
       renderModelPopover();
-      closeAllPopovers();
+      updatePlusModelSummary();
+      showToast(`מודל: ${m.name}`);
     });
     el.modelOptionsList.appendChild(btn);
   });
-  const active = state.models.find((m) => m.id === current);
-  if (active) el.modelTriggerLabel.textContent = active.name;
+  updatePlusModelSummary();
 }
 
 function renderThinkingAndModePopover() {
@@ -321,7 +586,7 @@ function renderThinkingAndModePopover() {
     btn.type = "button";
     btn.className = `pop-option ${t.id === curThink ? "active" : ""}`;
     btn.innerHTML = `
-      <div class="pop-orb think-${t.id}">${t.icon}</div>
+      <div class="pop-orb">${t.icon}</div>
       <div class="pop-info">
         <div class="pop-name">${t.label}</div>
         <div class="pop-desc">${t.desc}</div>
@@ -330,14 +595,10 @@ function renderThinkingAndModePopover() {
     btn.addEventListener("click", () => {
       el.thinkingSelect.value = t.id;
       renderThinkingAndModePopover();
-      closeAllPopovers();
+      updatePlusModelSummary();
     });
     el.thinkingOptionsList.appendChild(btn);
   });
-
-  const activeT = THINKING_OPTIONS.find((t) => t.id === curThink) || THINKING_OPTIONS[1];
-  const activeM = MODE_OPTIONS.find((m) => m.id === state.mode) || MODE_OPTIONS[0];
-  el.thinkingTriggerLabel.textContent = `${activeT.label} · ${activeM.label.split(" ")[0]}`;
 
   el.modeOptionsList.innerHTML = "";
   MODE_OPTIONS.forEach((m) => {
@@ -348,14 +609,304 @@ function renderThinkingAndModePopover() {
     btn.addEventListener("click", () => {
       state.mode = m.id;
       renderThinkingAndModePopover();
-      closeAllPopovers();
       showToast(`מצב עבודה: ${m.label}`);
     });
     el.modeOptionsList.appendChild(btn);
   });
+  updatePlusModelSummary();
 }
 
-// --- Markdown & Code Block Download/Copy ---
+// --- Spaces Management (MORE section in Drawer) ---
+
+const createSpaceModal = document.getElementById("createSpaceModal");
+let chosenSpaceEmoji = "✨";
+
+document.getElementById("drawerCreateSpaceBtn").addEventListener("click", () => {
+  closeDrawer();
+  document.getElementById("spaceNameInput").value = "";
+  document.getElementById("spaceInstructionsInput").value = "";
+  createSpaceModal.classList.remove("hidden");
+  document.getElementById("spaceNameInput").focus();
+});
+
+document.getElementById("closeCreateSpaceBtn").addEventListener("click", () => {
+  createSpaceModal.classList.add("hidden");
+});
+
+document.querySelectorAll("#spaceEmojiRow .emoji-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#spaceEmojiRow .emoji-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    chosenSpaceEmoji = chip.dataset.emoji || "✨";
+  });
+});
+
+document.getElementById("createSpaceForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = document.getElementById("spaceNameInput").value.trim();
+  const instructions = document.getElementById("spaceInstructionsInput").value.trim();
+  if (!name) return;
+  const res = await fetch("/api/spaces", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, icon: chosenSpaceEmoji, instructions }),
+  }).then((r) => r.json());
+  createSpaceModal.classList.add("hidden");
+  await loadSpaces();
+  if (res.space) openSpace(res.space);
+  showToast(`נוצר מרחב: ${name}`);
+});
+
+async function loadSpaces() {
+  try {
+    const data = await fetch("/api/spaces").then((r) => r.json());
+    state.spaces = data.spaces || [];
+  } catch {
+    state.spaces = [];
+  }
+  renderDrawerSpaces();
+}
+
+function renderDrawerSpaces() {
+  el.drawerSpacesList.innerHTML = "";
+  // Show user Spaces
+  state.spaces.forEach((sp) => {
+    const row = document.createElement("div");
+    row.className = "drawer-space-row";
+    const isActive = state.activeSpace && state.activeSpace.id === sp.id;
+    row.innerHTML = `
+      <button type="button" class="drawer-item ${isActive ? "active" : ""}">
+        <span class="drawer-ico">${escapeHtml(sp.icon || "✨")}</span>
+        <span class="drawer-item-text" dir="auto">${escapeHtml(sp.name)}</span>
+      </button>
+      <button type="button" class="drawer-space-del" title="מחק מרחב">✕</button>
+    `;
+    row.querySelector(".drawer-item").addEventListener("click", () => openSpace(sp));
+    row.querySelector(".drawer-space-del").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      await fetch(`/api/spaces/${sp.id}`, { method: "DELETE" });
+      if (state.activeSpace && state.activeSpace.id === sp.id) exitSpace(false);
+      loadSpaces();
+    });
+    el.drawerSpacesList.appendChild(row);
+  });
+
+  // Also show user's created Websites right underneath (matching Image 2's site items)
+  state.sites.forEach((site) => {
+    const row = document.createElement("div");
+    row.className = "drawer-space-row";
+    row.innerHTML = `
+      <button type="button" class="drawer-item">
+        <span class="drawer-ico">🌐</span>
+        <span class="drawer-item-text" dir="auto">${escapeHtml(site.slug)}</span>
+      </button>
+    `;
+    row.querySelector(".drawer-item").addEventListener("click", () => {
+      closeDrawer();
+      openSitePreview(site.slug, site.url);
+    });
+    el.drawerSpacesList.appendChild(row);
+  });
+}
+
+async function openSpace(space) {
+  state.activeSpace = space;
+  el.spaceBannerIcon.textContent = space.icon || "✨";
+  el.spaceBannerName.textContent = space.name;
+  el.spaceBanner.classList.remove("hidden");
+  switchTab("chat");
+  renderDrawerSpaces();
+  await selectSession(space.session_id);
+}
+
+function exitSpace(reloadMain = true) {
+  state.activeSpace = null;
+  el.spaceBanner.classList.add("hidden");
+  renderDrawerSpaces();
+  renderNavigation();
+  if (reloadMain) {
+    state.sessionId = null;
+    el.messagesList.innerHTML = "";
+    el.welcomeScreen.classList.remove("hidden");
+  }
+}
+
+el.exitSpaceBtn.addEventListener("click", () => exitSpace(true));
+
+// --- Feed Tab ---
+
+async function loadFeed() {
+  try {
+    const data = await fetch("/api/feed").then((r) => r.json());
+    state.feedItems = data.items || [];
+    if (el.feedPromptInput) el.feedPromptInput.value = data.feed_prompt || "";
+  } catch {
+    state.feedItems = [];
+  }
+  renderFeed();
+}
+
+function renderFeed() {
+  el.feedList.innerHTML = "";
+  if (!state.feedItems.length) {
+    el.feedList.innerHTML = `
+      <div class="jarvis-card">
+        <div class="jarvis-card-heading">הפיד האישי שלך מוכן</div>
+        <p class="muted-text">הגדר למעלה אילו נושאים מעניינים אותך ולחץ על "✨ רענן עם Jarvis" כדי לקבל עדכונים וסיכומים מותאמים אישית.</p>
+      </div>
+    `;
+    return;
+  }
+  state.feedItems.forEach((item) => {
+    const card = document.createElement("div");
+    card.className = "card-item";
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <span class="card-tag">${escapeHtml(item.topic || "פיד")}</span>
+        <div class="card-title">${escapeHtml(item.title)}</div>
+        <div class="card-body">${escapeHtml(item.summary)}</div>
+        <div class="card-actions-row">
+          <button type="button" class="card-mini-btn discuss-btn">💬 דבר על זה בצ'אט</button>
+          <button type="button" class="card-mini-btn save-note-btn">📝 שמור לפתקים</button>
+        </div>
+      </div>
+      <button class="del-btn" title="מחק">✕</button>
+    `;
+    card.querySelector(".discuss-btn").addEventListener("click", () => {
+      switchTab("chat");
+      sendMessage(`בוא נרחיב על הנושא מהפיד שלי: "${item.title}" — ${item.summary}`);
+    });
+    card.querySelector(".save-note-btn").addEventListener("click", async () => {
+      await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: item.title, content: item.summary, tags: item.topic || "feed" }),
+      });
+      loadNotes();
+      showToast("נשמר לספרייה (פתקים) ✓");
+    });
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/feed/${item.id}`, { method: "DELETE" });
+      loadFeed();
+    });
+    el.feedList.appendChild(card);
+  });
+}
+
+document.getElementById("feedPromptForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const prompt = el.feedPromptInput.value.trim();
+  await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ feed_prompt: prompt }),
+  });
+  showToast("העדפות הפיד נשמרו ✓");
+});
+
+document.getElementById("refreshFeedAiBtn").addEventListener("click", async () => {
+  const topics = el.feedPromptInput.value.trim() || "כלי AI חדשים, טכנולוגיה, מארוול ואסטרופיזיקה";
+  await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ feed_prompt: topics }),
+  });
+  switchTab("chat");
+  sendMessage(`צור לי עדכון פיד אישי קצר ומעניין להיום בנושאים: ${topics}. הצג 3 פריטים מרכזיים עם כותרות וסיכום חד לכל אחד.`);
+});
+
+// --- Ideas Tab ---
+
+async function loadIdeas() {
+  try {
+    const data = await fetch("/api/ideas").then((r) => r.json());
+    state.ideas = data.ideas || [];
+  } catch {
+    state.ideas = [];
+  }
+  renderIdeas();
+}
+
+function renderIdeas() {
+  el.ideasList.innerHTML = "";
+  if (!state.ideas.length) {
+    el.ideasList.innerHTML = `
+      <div class="jarvis-card">
+        <div class="jarvis-card-heading">רעיונות והשראה 💡</div>
+        <p class="muted-text">שמור כאן רעיונות חדשים או לחץ על "💡 הצע רעיונות" כדי ש-Jarvis יציע לך רעיונות על סמך מה שדיברתם עליו.</p>
+      </div>
+    `;
+    return;
+  }
+  state.ideas.forEach((idea) => {
+    const card = document.createElement("div");
+    card.className = "card-item";
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <span class="card-tag">${escapeHtml(idea.category || "כללי")}</span>
+        <div class="card-title">${escapeHtml(idea.title)}</div>
+        ${idea.description ? `<div class="card-body">${escapeHtml(idea.description)}</div>` : ""}
+        <div class="card-actions-row">
+          <button type="button" class="card-mini-btn to-task-btn">☑️ הפוך למשימה</button>
+          <button type="button" class="card-mini-btn chat-idea-btn">💬 פתח בצ'אט</button>
+        </div>
+      </div>
+      <button class="del-btn" title="מחק">✕</button>
+    `;
+    card.querySelector(".to-task-btn").addEventListener("click", async () => {
+      await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: idea.title, notes: idea.description || "", priority: "medium" }),
+      });
+      await loadTasks();
+      showToast("הרעיון הועבר למשימות ✓");
+    });
+    card.querySelector(".chat-idea-btn").addEventListener("click", () => {
+      switchTab("chat");
+      sendMessage(`בוא נפתח את הרעיון הזה ביחד: "${idea.title}"${idea.description ? ` — ${idea.description}` : ""}`);
+    });
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/ideas/${idea.id}`, { method: "DELETE" });
+      loadIdeas();
+    });
+    el.ideasList.appendChild(card);
+  });
+}
+
+document.getElementById("addIdeaForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("ideaTitleInput").value.trim();
+  const description = document.getElementById("ideaDescInput").value.trim();
+  const category = document.getElementById("ideaCatInput").value;
+  if (!title) return;
+  await fetch("/api/ideas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, description, category }),
+  });
+  e.target.reset();
+  loadIdeas();
+  showToast("הרעיון נשמר ✓");
+});
+
+document.getElementById("generateIdeasAiBtn").addEventListener("click", () => {
+  switchTab("chat");
+  sendMessage("תציע לי 4 רעיונות מעשיים ומעניינים לפרויקטים, תוכן או שיפור היומיום שלי, בהתבסס על מה שאתה זוכר עליי ועל המשימות שלי.");
+});
+
+// --- Library Sub-tabs ---
+
+function switchLibraryTab(libId) {
+  document.querySelectorAll(".lib-tab").forEach((b) => b.classList.toggle("active", b.dataset.lib === libId));
+  document.querySelectorAll(".lib-panel").forEach((p) => p.classList.toggle("active", p.id === `lib-${libId}`));
+}
+
+document.querySelectorAll(".lib-tab").forEach((btn) => {
+  btn.addEventListener("click", () => switchLibraryTab(btn.dataset.lib));
+});
+
+// --- Markdown & Code Block Copy/Download ---
 
 const LANG_TO_EXT = {
   python: "py", py: "py", javascript: "js", js: "js", typescript: "ts", ts: "ts",
@@ -528,13 +1079,10 @@ function applyUserSettings(settings, user) {
   const aName = settings.agent_name || "Jarvis";
   el.agentNameTitle.textContent = aName;
   el.welcomeAgentName.textContent = aName;
-  document.title = `${aName} · Personal AI OS`;
+  document.title = aName;
 
   const dName = user.display_name || user.username;
   el.welcomeUserName.textContent = dName;
-  el.sidebarUserName.textContent = dName;
-  el.userGreeting.textContent = `@${user.username}`;
-  el.userAvatarLetter.textContent = dName.charAt(0).toUpperCase();
 
   applyTheme(settings.theme_mode, settings.accent_theme);
 
@@ -551,6 +1099,8 @@ async function bootstrap() {
   const savedTheme = localStorage.getItem("jarvis_theme");
   const savedAccent = localStorage.getItem("jarvis_accent");
   if (savedTheme) applyTheme(savedTheme, savedAccent || "ironman");
+
+  renderNavigation();
 
   const cfg = await fetch("/api/config").then((r) => r.json());
   state.models = cfg.models || [];
@@ -578,7 +1128,18 @@ async function enterApp(authData) {
   el.appShell.classList.remove("hidden");
   state.stats = authData.stats;
   applyUserSettings(authData.settings, authData.user);
-  await Promise.all([loadSessions(), loadMemory(), loadTasks(), loadNotes(), loadWebsites(), refreshChannelsStatus()]);
+  await Promise.all([
+    loadSessions(),
+    loadMemory(),
+    loadTasks(),
+    loadNotes(),
+    loadWebsites(),
+    loadSpaces(),
+    loadIdeas(),
+    loadFeed(),
+    refreshChannelsStatus(),
+  ]);
+  renderNavigation();
 }
 
 document.querySelectorAll(".auth-tab").forEach((tab) => {
@@ -649,26 +1210,27 @@ el.authForm.addEventListener("submit", async (e) => {
 
 async function loadSessions() {
   const data = await fetch("/api/sessions").then((r) => r.json());
-  const sessions = data.sessions || [];
+  state.sessions = data.sessions || [];
   el.sessionsList.innerHTML = "";
-  if (!sessions.length) {
+  if (!state.sessions.length) {
     el.sessionsList.innerHTML = `<div class="empty-hint">אין עדיין שיחות. התחל שיחה חדשה!</div>`;
     return;
   }
-  sessions.forEach((s) => {
+  state.sessions.forEach((s) => {
     const item = document.createElement("div");
-    item.className = `session-item ${s.id === state.sessionId ? "active" : ""}`;
+    item.className = "card-item clickable";
     item.innerHTML = `
       <div style="min-width:0;flex:1">
-        <div class="session-title">${escapeHtml(s.title)}</div>
-        <div class="session-meta">${s.message_count || 0} הודעות · ${s.model || ""}</div>
+        <div class="card-title">${escapeHtml(s.title)}</div>
+        <div class="card-body">${s.message_count || 0} הודעות · ${escapeHtml(s.model || "")}</div>
       </div>
       <button class="del-btn" title="מחק">✕</button>
     `;
     item.addEventListener("click", (e) => {
       if (e.target.classList.contains("del-btn")) return;
+      exitSpace(false);
+      switchTab("chat");
       selectSession(s.id);
-      closeSidebar();
     });
     item.querySelector(".del-btn").addEventListener("click", async () => {
       await fetch(`/api/sessions/${s.id}`, { method: "DELETE" });
@@ -692,7 +1254,6 @@ async function createNewSession() {
   state.sessionId = res.session.id;
   el.messagesList.innerHTML = "";
   el.welcomeScreen.classList.remove("hidden");
-  closeSidebar();
   await loadSessions();
   el.messageInput.focus();
 }
@@ -702,13 +1263,14 @@ async function selectSession(sessionId) {
   const data = await fetch(`/api/sessions/${sessionId}/messages`).then((r) => r.json());
   const msgs = data.messages || [];
   el.messagesList.innerHTML = "";
-  if (!msgs.length) el.welcomeScreen.classList.remove("hidden");
-  else {
+  if (!msgs.length) {
+    el.welcomeScreen.classList.remove("hidden");
+  } else {
     el.welcomeScreen.classList.add("hidden");
     msgs.forEach((m) => appendStaticMessage(m));
   }
-  await loadSessions();
   scrollToBottom();
+  syncScrollBottomBtn();
 }
 
 function appendMediaCard(container, item) {
@@ -718,7 +1280,7 @@ function appendMediaCard(container, item) {
     <img src="${item.url}" alt="${escapeHtml(item.prompt || "Generated Image")}" />
     <div class="media-card-bar">
       <span>🖼️ תמונה שנוצרה</span>
-      <a href="${item.url}" download="${escapeHtml(item.filename || "jarvis-image.png")}" class="code-btn" style="text-decoration:none">⬇ הורד תמונה</a>
+      <a href="${item.url}" download="${escapeHtml(item.filename || "jarvis-image.png")}" class="code-btn" style="text-decoration:none">⬇ הורד</a>
     </div>
   `;
   container.appendChild(card);
@@ -740,7 +1302,10 @@ function attachMessageActions(div, text) {
   copyBtn.type = "button";
   copyBtn.className = "msg-act-btn";
   copyBtn.textContent = "📋 העתק";
-  copyBtn.addEventListener("click", () => { navigator.clipboard.writeText(text); showToast("התשובה הועתקה!"); });
+  copyBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(text);
+    showToast("התשובה הועתקה!");
+  });
 
   const speakBtn = document.createElement("button");
   speakBtn.type = "button";
@@ -759,7 +1324,7 @@ function attachMessageActions(div, text) {
   div.appendChild(bar);
 }
 
-// --- Message Swipe-to-Reply & Long-Press / Right-Click Action Menu ---
+// --- Message Swipe-to-Reply & Long-Press Action Sheet ---
 
 const msgActionModal = document.getElementById("msgActionModal");
 
@@ -767,7 +1332,7 @@ function setReplyTarget(text) {
   const snippet = (text || "").replace(/\s+/g, " ").trim().slice(0, 110);
   if (!snippet) return;
   state.replyToText = snippet;
-  el.replyPreviewText.textContent = `↩️ משיב להודעה: "${snippet}${text.length > 110 ? "…" : ""}"`;
+  el.replyPreviewText.textContent = `↩️ משיב: "${snippet}${text.length > 110 ? "…" : ""}"`;
   el.replyPreview.classList.remove("hidden");
   el.messageInput.focus();
 }
@@ -783,10 +1348,6 @@ function openMsgActionSheet(msgDiv, msgId, text) {
   state.activeActionMsg = { div: msgDiv, id: msgId, text: text || "" };
   msgActionModal.classList.remove("hidden");
 }
-
-msgActionModal.addEventListener("click", (e) => {
-  if (e.target === msgActionModal) msgActionModal.classList.add("hidden");
-});
 
 document.getElementById("actReplyBtn").addEventListener("click", () => {
   if (state.activeActionMsg) setReplyTarget(state.activeActionMsg.text);
@@ -824,22 +1385,18 @@ document.getElementById("actDeleteBtn").addEventListener("click", async () => {
   const target = state.activeActionMsg;
   msgActionModal.classList.add("hidden");
   if (!target) return;
-  if (target.id) {
-    await fetch(`/api/messages/${target.id}`, { method: "DELETE" });
-  }
+  if (target.id) await fetch(`/api/messages/${target.id}`, { method: "DELETE" });
   target.div.remove();
   showToast("ההודעה נמחקה");
 });
 
 function wireMessageGestures(div, msgId, text) {
-  // Desktop right-click
   div.addEventListener("contextmenu", (e) => {
     if (window.getSelection().toString().trim()) return;
     e.preventDefault();
     openMsgActionSheet(div, msgId, text);
   });
 
-  // Mobile swipe-to-reply + 500ms long-press
   let startX = 0, startY = 0, holdTimer = null, moved = false;
   div.addEventListener("touchstart", (e) => {
     if (!e.touches.length) return;
@@ -862,9 +1419,8 @@ function wireMessageGestures(div, msgId, text) {
       moved = true;
       clearTimeout(holdTimer);
     }
-    if (Math.abs(dx) > 18 && dy < 40 && startX > 38 && startX < window.innerWidth - 38) {
-      const clamped = Math.max(-72, Math.min(72, dx * 0.6));
-      div.style.transform = `translateX(${clamped}px)`;
+    if (Math.abs(dx) > 18 && dy < 40 && startX > 36 && startX < window.innerWidth - 36) {
+      div.style.transform = `translateX(${Math.max(-68, Math.min(68, dx * 0.55))}px)`;
     }
   }, { passive: true });
 
@@ -874,7 +1430,7 @@ function wireMessageGestures(div, msgId, text) {
     if (!e.changedTouches.length) return;
     const dx = e.changedTouches[0].clientX - startX;
     const dy = Math.abs(e.changedTouches[0].clientY - startY);
-    if (Math.abs(dx) > 62 && dy < 45 && startX > 38 && startX < window.innerWidth - 38) {
+    if (Math.abs(dx) > 60 && dy < 45 && startX > 36 && startX < window.innerWidth - 36) {
       setReplyTarget(text);
     }
   }, { passive: true });
@@ -915,76 +1471,175 @@ function appendStaticMessage(msg) {
   el.messagesList.appendChild(div);
 }
 
+// --- Memory, Tasks (Goals), Notes, Websites ---
+
 async function loadMemory() {
   const data = await fetch("/api/memory").then((r) => r.json());
-  const facts = data.facts || [];
-  el.memoryCount.textContent = facts.length;
+  state.facts = data.facts || [];
+  el.memoryCount.textContent = state.facts.length;
   el.memoryList.innerHTML = "";
-  if (!facts.length) { el.memoryList.innerHTML = `<div class="empty-hint">עדיין אין עובדות שמורות. ספר לי עליך!</div>`; return; }
-  facts.forEach((f) => {
+  if (!state.facts.length) {
+    el.memoryList.innerHTML = `<div class="empty-hint">עדיין אין עובדות שמורות. ספר לי עליך!</div>`;
+    return;
+  }
+  state.facts.forEach((f) => {
     const card = document.createElement("div");
     card.className = "card-item";
-    card.innerHTML = `<div style="min-width:0;flex:1"><span class="fact-cat">${escapeHtml(f.category)}</span><div class="card-title">${escapeHtml(f.key)}</div><div class="card-body">${escapeHtml(f.value)}</div></div><button class="del-btn">✕</button>`;
-    card.querySelector(".del-btn").addEventListener("click", async () => { await fetch(`/api/memory/${encodeURIComponent(f.key)}`, { method: "DELETE" }); loadMemory(); });
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <span class="card-tag">${escapeHtml(f.category)}</span>
+        <div class="card-title">${escapeHtml(f.key)}</div>
+        <div class="card-body">${escapeHtml(f.value)}</div>
+      </div>
+      <button class="del-btn">✕</button>
+    `;
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/memory/${encodeURIComponent(f.key)}`, { method: "DELETE" });
+      loadMemory();
+    });
     el.memoryList.appendChild(card);
   });
 }
 
 async function loadTasks() {
-  const [tData, rData] = await Promise.all([fetch("/api/tasks").then((r) => r.json()), fetch("/api/reminders").then((r) => r.json())]);
-  const tasks = tData.tasks || [];
-  const reminders = (rData.reminders || []).filter((r) => r.status === "pending");
-  el.tasksCount.textContent = tasks.filter((t) => t.status === "pending").length + reminders.length;
+  const [tData, rData] = await Promise.all([
+    fetch("/api/tasks").then((r) => r.json()),
+    fetch("/api/reminders").then((r) => r.json()),
+  ]);
+  state.tasks = tData.tasks || [];
+  state.reminders = (rData.reminders || []).filter((r) => r.status === "pending");
+  const openCount = state.tasks.filter((t) => t.status === "pending").length + state.reminders.length;
+  el.tasksCount.textContent = openCount;
+  renderTasksList();
+  renderNavigation();
+}
+
+function renderTasksList() {
   el.tasksList.innerHTML = "";
-  reminders.forEach((r) => {
-    const card = document.createElement("div");
-    card.className = "card-item";
-    card.innerHTML = `<div style="min-width:0;flex:1"><span class="fact-cat">⏰ תזכורת</span><div class="card-title">${escapeHtml(r.message)}</div><div class="card-body">${escapeHtml(r.run_at.replace("T", " "))}</div></div><button class="del-btn">✕</button>`;
-    card.querySelector(".del-btn").addEventListener("click", async () => { await fetch(`/api/reminders/${r.id}`, { method: "DELETE" }); loadTasks(); });
-    el.tasksList.appendChild(card);
+  const filteredTasks = state.tasks.filter((t) => {
+    if (state.taskFilter === "pending") return t.status === "pending";
+    if (state.taskFilter === "done") return t.status === "done";
+    return true;
   });
-  if (!tasks.length && !reminders.length) { el.tasksList.innerHTML = `<div class="empty-hint">אין משימות או תזכורות פתוחות.</div>`; return; }
-  tasks.forEach((t) => {
+
+  if (state.taskFilter !== "done") {
+    state.reminders.forEach((r) => {
+      const card = document.createElement("div");
+      card.className = "card-item";
+      card.innerHTML = `
+        <div style="min-width:0;flex:1">
+          <span class="card-tag">⏰ תזכורת</span>
+          <div class="card-title">${escapeHtml(r.message)}</div>
+          <div class="card-body">${escapeHtml(r.run_at.replace("T", " "))}</div>
+        </div>
+        <button class="del-btn">✕</button>
+      `;
+      card.querySelector(".del-btn").addEventListener("click", async () => {
+        await fetch(`/api/reminders/${r.id}`, { method: "DELETE" });
+        loadTasks();
+      });
+      el.tasksList.appendChild(card);
+    });
+  }
+
+  if (!filteredTasks.length && (state.taskFilter === "done" || !state.reminders.length)) {
+    el.tasksList.innerHTML = `<div class="empty-hint">אין משימות להצגה בקטגוריה זו.</div>`;
+    return;
+  }
+
+  filteredTasks.forEach((t) => {
     const card = document.createElement("div");
     card.className = `card-item ${t.status === "done" ? "task-done" : ""}`;
-    card.innerHTML = `<label class="task-row"><input type="checkbox" ${t.status === "done" ? "checked" : ""} /><div style="min-width:0;flex:1"><div class="card-title"><span class="prio-dot prio-${t.priority}"></span>${escapeHtml(t.title)}</div>${t.due_date ? `<div class="card-body">📅 ${escapeHtml(t.due_date)}</div>` : ""}</div></label><button class="del-btn">✕</button>`;
+    card.innerHTML = `
+      <label class="task-row">
+        <input type="checkbox" ${t.status === "done" ? "checked" : ""} />
+        <div style="min-width:0;flex:1">
+          <div class="card-title"><span class="prio-dot prio-${t.priority}"></span>${escapeHtml(t.title)}</div>
+          ${t.due_date ? `<div class="card-body">📅 ${escapeHtml(t.due_date)}</div>` : ""}
+        </div>
+      </label>
+      <button class="del-btn">✕</button>
+    `;
     card.querySelector("input").addEventListener("change", async (e) => {
-      await fetch(`/api/tasks/${t.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: e.target.checked ? "done" : "pending" }) });
+      await fetch(`/api/tasks/${t.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: e.target.checked ? "done" : "pending" }),
+      });
       loadTasks();
     });
-    card.querySelector(".del-btn").addEventListener("click", async () => { await fetch(`/api/tasks/${t.id}`, { method: "DELETE" }); loadTasks(); });
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/tasks/${t.id}`, { method: "DELETE" });
+      loadTasks();
+    });
     el.tasksList.appendChild(card);
   });
 }
 
+document.querySelectorAll("#taskFilterPills .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#taskFilterPills .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    state.taskFilter = pill.dataset.filter || "all";
+    renderTasksList();
+  });
+});
+
 async function loadNotes() {
   const data = await fetch("/api/notes").then((r) => r.json());
-  const notes = data.notes || [];
-  el.notesCount.textContent = notes.length;
+  state.notes = data.notes || [];
+  el.notesCount.textContent = state.notes.length;
   el.notesList.innerHTML = "";
-  if (!notes.length) { el.notesList.innerHTML = `<div class="empty-hint">אין פתקים שמורים עדיין.</div>`; return; }
-  notes.forEach((n) => {
+  if (!state.notes.length) {
+    el.notesList.innerHTML = `<div class="empty-hint">אין פתקים שמורים עדיין.</div>`;
+    return;
+  }
+  state.notes.forEach((n) => {
     const card = document.createElement("div");
     card.className = "card-item";
-    card.innerHTML = `<div style="min-width:0;flex:1"><div class="card-title">${escapeHtml(n.title)}</div><div class="card-body">${escapeHtml(n.content)}</div></div><button class="del-btn">✕</button>`;
-    card.querySelector(".del-btn").addEventListener("click", async () => { await fetch(`/api/notes/${n.id}`, { method: "DELETE" }); loadNotes(); });
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <div class="card-title">${escapeHtml(n.title)}</div>
+        <div class="card-body">${escapeHtml(n.content)}</div>
+      </div>
+      <button class="del-btn">✕</button>
+    `;
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/notes/${n.id}`, { method: "DELETE" });
+      loadNotes();
+    });
     el.notesList.appendChild(card);
   });
 }
 
 async function loadWebsites() {
   const data = await fetch("/api/websites").then((r) => r.json());
-  const sites = data.sites || [];
-  el.sitesCount.textContent = sites.length;
+  state.sites = data.sites || [];
+  el.sitesCount.textContent = state.sites.length;
   el.sitesList.innerHTML = "";
-  if (!sites.length) { el.sitesList.innerHTML = `<div class="empty-hint">עדיין לא נבנו אתרים. בקש מ-Jarvis לבנות לך אתר מעוצב!</div>`; return; }
-  sites.forEach((s) => {
+  renderDrawerSpaces();
+  if (!state.sites.length) {
+    el.sitesList.innerHTML = `<div class="empty-hint">עדיין לא נבנו אתרים. בקש מ-Jarvis לבנות לך אתר מעוצב!</div>`;
+    return;
+  }
+  state.sites.forEach((s) => {
     const card = document.createElement("div");
-    card.className = "card-item";
-    card.style.cursor = "pointer";
-    card.innerHTML = `<div style="min-width:0;flex:1"><div class="card-title">🌐 ${escapeHtml(s.slug)}</div><div class="card-body">${escapeHtml(s.url)}</div></div><button class="del-btn">✕</button>`;
-    card.addEventListener("click", (e) => { if (e.target.classList.contains("del-btn")) return; closeSidebar(); openSitePreview(s.slug, s.url); });
-    card.querySelector(".del-btn").addEventListener("click", async () => { await fetch(`/api/websites/${encodeURIComponent(s.slug)}`, { method: "DELETE" }); loadWebsites(); });
+    card.className = "card-item clickable";
+    card.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <div class="card-title">🌐 ${escapeHtml(s.slug)}</div>
+        <div class="card-body">${escapeHtml(s.url)}</div>
+      </div>
+      <button class="del-btn">✕</button>
+    `;
+    card.addEventListener("click", (e) => {
+      if (e.target.classList.contains("del-btn")) return;
+      openSitePreview(s.slug, s.url);
+    });
+    card.querySelector(".del-btn").addEventListener("click", async () => {
+      await fetch(`/api/websites/${encodeURIComponent(s.slug)}`, { method: "DELETE" });
+      loadWebsites();
+    });
     el.sitesList.appendChild(card);
   });
 }
@@ -996,18 +1651,25 @@ function openSitePreview(slug, url) {
   document.getElementById("sitePreviewModal").classList.remove("hidden");
 }
 
-// --- Streaming Chat with Cancel/Stop & Opening Iron Man Helmet ---
+// --- Composer Mic / Send Switch & Streaming Chat ---
+
+function syncComposerButtons() {
+  const hasContent = Boolean(el.messageInput.value.trim() || state.attachedFile || state.isStreaming);
+  el.voiceBtn.classList.toggle("hidden", hasContent);
+  el.sendBtn.classList.toggle("hidden", !hasContent);
+}
 
 function setSendBtnStopping(stopping) {
   if (stopping) {
     el.sendBtn.classList.add("is-stopping");
     el.sendBtn.title = "עצור שליחה";
-    el.sendBtn.innerHTML = `<span style="font-size:14px;color:#fff">■</span>`;
+    el.sendBtn.innerHTML = `<span style="font-size:13px;color:#fff">■</span>`;
   } else {
     el.sendBtn.classList.remove("is-stopping");
     el.sendBtn.title = "שלח";
-    el.sendBtn.innerHTML = `<svg class="ico3d-sm"><use href="#ico-send"/></svg>`;
+    el.sendBtn.innerHTML = `<svg><use href="#ico-send"/></svg>`;
   }
+  syncComposerButtons();
 }
 
 function stopGeneration() {
@@ -1026,9 +1688,13 @@ async function sendMessage(text) {
   if (!rawTrimmed && !state.attachedFile) return;
   if (!state.sessionId) await createNewSession();
 
-  const finalPrompt = state.replyToText
-    ? `[בתגובה להודעה: "${state.replyToText}"]\n${rawTrimmed}`
-    : rawTrimmed;
+  let finalPrompt = rawTrimmed;
+  if (state.replyToText) {
+    finalPrompt = `[בתגובה להודעה: "${state.replyToText}"]\n${finalPrompt}`;
+  }
+  if (state.activeSpace && state.activeSpace.instructions) {
+    finalPrompt = `[מרחב: ${state.activeSpace.name} | הנחיות: ${state.activeSpace.instructions}]\n${finalPrompt}`;
+  }
   clearReplyTarget();
 
   state.isStreaming = true;
@@ -1039,7 +1705,7 @@ async function sendMessage(text) {
 
   appendStaticMessage({
     role: "user",
-    content: finalPrompt || "(קובץ מצורף)",
+    content: rawTrimmed || "(קובץ מצורף)",
     meta: state.attachedFile ? { attachment: state.attachedFile.name } : null,
   });
 
@@ -1074,12 +1740,13 @@ async function sendMessage(text) {
   el.messageInput.value = "";
   el.messageInput.style.height = "auto";
   clearAttachment();
+  syncComposerButtons();
 
   let fullText = "";
   let fullThinking = "";
   const mediaList = [];
   const exportList = [];
-  let refreshFlags = { sidebars: false, sites: false };
+  const refreshFlags = { sidebars: false, sites: false };
   const startedAt = Date.now();
 
   function finishThinking() {
@@ -1103,7 +1770,11 @@ async function sendMessage(text) {
       body: formData,
       signal: state.abortController.signal,
     });
-    if (resp.status === 401) { el.authScreen.classList.remove("hidden"); el.appShell.classList.add("hidden"); return; }
+    if (resp.status === 401) {
+      el.authScreen.classList.remove("hidden");
+      el.appShell.classList.add("hidden");
+      return;
+    }
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
     const reader = resp.body.getReader();
@@ -1158,10 +1829,9 @@ async function sendMessage(text) {
           if (state.settings) state.settings.agent_name = ev.agent_name;
           el.agentNameTitle.textContent = ev.agent_name;
           el.welcomeAgentName.textContent = ev.agent_name;
-          document.title = `${ev.agent_name} · Personal AI OS`;
+          document.title = ev.agent_name;
           if (el.centerAvatarName) el.centerAvatarName.textContent = ev.agent_name;
-        }
-        else if (ev.type === "error") {
+        } else if (ev.type === "error") {
           finishThinking();
           bubbleEl.classList.remove("hidden");
           bubbleEl.innerHTML = `<span style="color:var(--danger)">${escapeHtml(ev.message)}</span>`;
@@ -1196,8 +1866,9 @@ async function sendMessage(text) {
     setHelmetThinking(false);
     loadSessions();
     if (refreshFlags.sidebars) { loadMemory(); loadTasks(); loadNotes(); }
-    if (refreshFlags.sites) { loadWebsites(); showToast("🎨 אתר חדש פורסם בסטודיו שלך!"); }
+    if (refreshFlags.sites) { loadWebsites(); showToast("🎨 אתר חדש פורסם בספרייה שלך!"); }
     scrollToBottom();
+    syncScrollBottomBtn();
   }
 }
 
@@ -1205,6 +1876,7 @@ function clearAttachment() {
   state.attachedFile = null;
   el.fileInput.value = "";
   el.attachmentPreview.classList.add("hidden");
+  syncComposerButtons();
 }
 
 // --- Voice Input ---
@@ -1213,22 +1885,28 @@ let recognition = null;
 el.voiceBtn.addEventListener("click", () => {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) return showToast("הדפדפן לא תומך בזיהוי קולי");
-  if (recognition) { recognition.stop(); recognition = null; el.voiceBtn.classList.remove("recording"); return; }
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+    el.voiceBtn.classList.remove("recording");
+    return;
+  }
   recognition = new SpeechRec();
   recognition.lang = "he-IL";
   recognition.interimResults = true;
   el.voiceBtn.classList.add("recording");
-  recognition.onresult = (e) => { el.messageInput.value = Array.from(e.results).map((r) => r[0].transcript).join(""); };
-  recognition.onend = () => { el.voiceBtn.classList.remove("recording"); recognition = null; };
+  recognition.onresult = (e) => {
+    el.messageInput.value = Array.from(e.results).map((r) => r[0].transcript).join("");
+    syncComposerButtons();
+  };
+  recognition.onend = () => {
+    el.voiceBtn.classList.remove("recording");
+    recognition = null;
+  };
   recognition.start();
 });
 
-el.quickImgBtn.addEventListener("click", () => {
-  el.messageInput.value = "צור לי תמונה של: ";
-  el.messageInput.focus();
-});
-
-// --- Personal Area Modal ---
+// --- Personal Area / Settings Modal ---
 
 const personalModal = document.getElementById("personalModal");
 let chosenTheme = "dark";
@@ -1259,7 +1937,8 @@ function renderAvatarPicker() {
 }
 
 async function openPersonalArea() {
-  closeSidebar();
+  closeDrawer();
+  closeAllPopovers();
   const data = await fetch("/api/settings").then((r) => r.json());
   const s = data.settings;
   const st = data.stats;
@@ -1277,7 +1956,7 @@ async function openPersonalArea() {
 
   chosenTheme = s.theme_mode || "dark";
   chosenAccent = s.accent_theme || "ironman";
-  chosenAvatar = s.avatar_hero || "stark";
+  chosenAvatar = s.avatar_hero || "jarvis";
   syncThemeChips();
   renderAvatarPicker();
 
@@ -1297,8 +1976,16 @@ function syncThemeChips() {
   document.querySelectorAll("[data-accent-choice]").forEach((b) => b.classList.toggle("active", b.dataset.accentChoice === chosenAccent));
 }
 
-document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => { chosenTheme = b.dataset.themeChoice; syncThemeChips(); applyTheme(chosenTheme, chosenAccent); }));
-document.querySelectorAll("[data-accent-choice]").forEach((b) => b.addEventListener("click", () => { chosenAccent = b.dataset.accentChoice; syncThemeChips(); applyTheme(chosenTheme, chosenAccent); }));
+document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => {
+  chosenTheme = b.dataset.themeChoice;
+  syncThemeChips();
+  applyTheme(chosenTheme, chosenAccent);
+}));
+document.querySelectorAll("[data-accent-choice]").forEach((b) => b.addEventListener("click", () => {
+  chosenAccent = b.dataset.accentChoice;
+  syncThemeChips();
+  applyTheme(chosenTheme, chosenAccent);
+}));
 
 document.querySelectorAll(".subtab").forEach((t) => {
   t.addEventListener("click", () => {
@@ -1327,10 +2014,14 @@ document.getElementById("personalSettingsForm").addEventListener("submit", async
     anthropic_api_key: document.getElementById("setAnthropicKey").value.trim(),
     openai_api_key: document.getElementById("setOpenaiKey").value.trim(),
   };
-  const res = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).then((r) => r.json());
+  const res = await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((r) => r.json());
   applyUserSettings(res.settings, state.user);
   personalModal.classList.add("hidden");
-  showToast("✅ ההגדרות האישיות נשמרו!");
+  showToast("✅ ההגדרות נשמרו!");
 });
 
 document.getElementById("clearMemoryBtn").addEventListener("click", async () => {
@@ -1368,13 +2059,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   el.authScreen.classList.remove("hidden");
 });
 
-document.getElementById("openPersonalAreaBtn").addEventListener("click", openPersonalArea);
 document.getElementById("closePersonalBtn").addEventListener("click", () => personalModal.classList.add("hidden"));
-
-document.getElementById("exportChatBtn").addEventListener("click", () => {
-  if (!state.sessionId) return showToast("אין שיחה פעילה לייצוא");
-  window.open(`/api/sessions/${state.sessionId}/export?fmt=md`, "_blank");
-});
 
 // --- Command Palette (Ctrl+K) ---
 
@@ -1383,15 +2068,13 @@ const cmdSearch = document.getElementById("cmdSearchInput");
 const cmdList = document.getElementById("cmdList");
 
 const COMMANDS = [
-  { label: "➕ שיחה חדשה", run: () => createNewSession() },
-  { label: "⚙️ פתח אזור אישי והגדרות", run: () => openPersonalArea() },
-  { label: "☀️ / 🌙 החלף מצב יום / לילה", run: () => {
-    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-    applyTheme(next, document.documentElement.getAttribute("data-accent") || "ironman");
-    fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme_mode: next }) });
-  }},
-  { label: "📡 פתח חיבורי טלגרם ווואטסאפ", run: () => { refreshChannelsStatus(); channelsModal.classList.remove("hidden"); } },
-  { label: "⬇️ ייצא שיחה נוכחית ל-Markdown", run: () => document.getElementById("exportChatBtn").click() },
+  { label: "➕ שיחה חדשה", run: () => { exitSpace(false); switchTab("chat"); createNewSession(); } },
+  { label: "☑️ עבור למשימות (Goals)", run: () => switchTab("goals") },
+  { label: "💡 עבור לרעיונות (Ideas)", run: () => switchTab("ideas") },
+  { label: "📰 עבור לפיד (Feed)", run: () => switchTab("feed") },
+  { label: "📚 עבור לספרייה (Library)", run: () => switchTab("library") },
+  { label: "⚙️ פתח הגדרות ואזור אישי", run: () => openPersonalArea() },
+  { label: "🔌 פתח Connectors (טלגרם / וואטסאפ)", run: () => { refreshChannelsStatus(); channelsModal.classList.remove("hidden"); } },
 ];
 
 function renderCommands(q = "") {
@@ -1405,27 +2088,24 @@ function renderCommands(q = "") {
   });
 }
 
-document.getElementById("openCmdPaletteBtn").addEventListener("click", () => {
-  cmdSearch.value = "";
-  renderCommands();
-  cmdModal.classList.remove("hidden");
-  cmdSearch.focus();
-});
 cmdSearch.addEventListener("input", () => renderCommands(cmdSearch.value.trim()));
-cmdModal.addEventListener("click", (e) => { if (e.target === cmdModal) cmdModal.classList.add("hidden"); });
 
 window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    document.getElementById("openCmdPaletteBtn").click();
+    cmdSearch.value = "";
+    renderCommands();
+    cmdModal.classList.remove("hidden");
+    cmdSearch.focus();
   } else if (e.key === "Escape") {
     closeAllPopovers();
-    closeSidebar();
-    [personalModal, cmdModal, document.getElementById("channelsModal"), document.getElementById("sitePreviewModal")].forEach((m) => m.classList.add("hidden"));
+    closeDrawer();
+    [personalModal, cmdModal, createSpaceModal, document.getElementById("channelsModal"), document.getElementById("sitePreviewModal"), msgActionModal]
+      .forEach((m) => m.classList.add("hidden"));
   }
 });
 
-// --- Channels & Alerts ---
+// --- Connectors / Channels ---
 
 const channelsModal = document.getElementById("channelsModal");
 async function refreshChannelsStatus() {
@@ -1439,7 +2119,6 @@ async function refreshChannelsStatus() {
     tgB.className = `ch-badge ${tg.running ? "ok" : tg.error ? "err" : ""}`;
     waB.textContent = wa.meta_configured || wa.twilio_configured ? "מוגדר" : "מוכן";
     waB.className = `ch-badge ${wa.meta_configured || wa.twilio_configured ? "ok" : ""}`;
-    document.getElementById("channelsDot")?.classList.toggle("online", Boolean(tg.running || wa.meta_configured || wa.twilio_configured));
   } catch {}
 }
 
@@ -1451,7 +2130,10 @@ document.getElementById("tgConfigForm").addEventListener("submit", async (e) => 
   const res = await fetch("/api/channels/telegram", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ bot_token: document.getElementById("tgTokenInput").value.trim(), allowed_users: document.getElementById("tgAllowedInput").value.trim() }),
+    body: JSON.stringify({
+      bot_token: document.getElementById("tgTokenInput").value.trim(),
+      allowed_users: document.getElementById("tgAllowedInput").value.trim(),
+    }),
   }).then((r) => r.json());
   await refreshChannelsStatus();
   showToast(res.telegram && res.telegram.running ? `✅ טלגרם מחובר (${res.telegram.bot_username})!` : "עודכן.");
@@ -1476,18 +2158,11 @@ document.getElementById("waConfigForm").addEventListener("submit", async (e) => 
 
 // --- Standard Listeners ---
 
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".sidebar-panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
-  });
+el.chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendMessage(el.messageInput.value);
 });
 
-el.newChatBtn.addEventListener("click", createNewSession);
-el.chatForm.addEventListener("submit", (e) => { e.preventDefault(); sendMessage(el.messageInput.value); });
-// On mobile touch keyboards, Enter inserts a newline; only desktop Enter sends!
 el.messageInput.addEventListener("keydown", (e) => {
   const isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 860;
   if (e.key === "Enter" && !e.shiftKey && !isMobile) {
@@ -1495,26 +2170,40 @@ el.messageInput.addEventListener("keydown", (e) => {
     sendMessage(el.messageInput.value);
   }
 });
-el.messageInput.addEventListener("input", () => { el.messageInput.style.height = "auto"; el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 160) + "px"; });
+
+el.messageInput.addEventListener("input", () => {
+  el.messageInput.style.height = "auto";
+  el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 140) + "px";
+  syncComposerButtons();
+});
+
 el.fileInput.addEventListener("change", () => {
   const f = el.fileInput.files[0];
   if (!f) return;
   state.attachedFile = f;
   el.attachmentName.textContent = `📎 ${f.name}`;
   el.attachmentPreview.classList.remove("hidden");
+  syncComposerButtons();
 });
+
 el.removeAttachmentBtn.addEventListener("click", clearAttachment);
-// Starter cards fill input for editing instead of auto-sending!
-document.querySelectorAll(".starter-card").forEach((c) => {
-  c.addEventListener("click", () => {
-    el.messageInput.value = c.dataset.prompt || "";
-    el.messageInput.dispatchEvent(new Event("input"));
-    el.messageInput.focus();
-    el.messageInput.setSelectionRange(el.messageInput.value.length, el.messageInput.value.length);
+
+// Welcome card dashed suggestion buttons
+document.querySelectorAll(".dashed-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.action && btn.dataset.action.startsWith("tab:")) {
+      switchTab(btn.dataset.action.slice(4));
+      return;
+    }
+    if (btn.dataset.prompt) {
+      el.messageInput.value = btn.dataset.prompt;
+      el.messageInput.dispatchEvent(new Event("input"));
+      el.messageInput.focus();
+    }
   });
 });
 
-// Absorb backdrop clicks on ALL modals cleanly on 'click' + 340ms click-shield (zero ghost-click on mobile!)
+// Backdrop click-shield on all modals
 document.querySelectorAll(".modal-backdrop").forEach((bd) => {
   bd.addEventListener("click", (e) => {
     if (e.target === bd) {
@@ -1526,24 +2215,50 @@ document.querySelectorAll(".modal-backdrop").forEach((bd) => {
   });
 });
 
-renderTopHelmet();
-
 document.getElementById("addFactForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  await fetch("/api/memory", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: document.getElementById("factKey").value.trim(), value: document.getElementById("factValue").value.trim(), category: document.getElementById("factCategory").value }) });
-  e.target.reset(); loadMemory();
+  await fetch("/api/memory", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      key: document.getElementById("factKey").value.trim(),
+      value: document.getElementById("factValue").value.trim(),
+      category: document.getElementById("factCategory").value,
+    }),
+  });
+  e.target.reset();
+  loadMemory();
 });
 
 document.getElementById("addTaskForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: document.getElementById("taskTitle").value.trim(), priority: document.getElementById("taskPriority").value, due_date: document.getElementById("taskDue").value.trim() }) });
-  e.target.reset(); loadTasks();
+  await fetch("/api/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("taskTitle").value.trim(),
+      priority: document.getElementById("taskPriority").value,
+      due_date: document.getElementById("taskDue").value.trim(),
+    }),
+  });
+  e.target.reset();
+  loadTasks();
+  showToast("המשימה נוספה ✓");
 });
 
 document.getElementById("addNoteForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: document.getElementById("noteTitle").value.trim(), content: document.getElementById("noteContent").value.trim() }) });
-  e.target.reset(); loadNotes();
+  await fetch("/api/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("noteTitle").value.trim(),
+      content: document.getElementById("noteContent").value.trim(),
+    }),
+  });
+  e.target.reset();
+  loadNotes();
+  showToast("הפתק נשמר ✓");
 });
 
 setInterval(async () => {
@@ -1554,4 +2269,5 @@ setInterval(async () => {
   } catch {}
 }, 15000);
 
+renderTopHelmet();
 bootstrap();
