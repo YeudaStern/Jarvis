@@ -11,7 +11,7 @@ DB_PATH = os.getenv("DB_PATH", "memory/agent_memory.db").strip()
 WORKSPACE_DIR = os.getenv("WORKSPACE_DIR", "workspace").strip()
 
 DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gemini-4-hydrogen").strip()
-DEFAULT_THINKING_LEVEL = os.getenv("DEFAULT_THINKING_LEVEL", "low").strip()
+DEFAULT_THINKING_LEVEL = os.getenv("DEFAULT_THINKING_LEVEL", "medium").strip()
 
 
 def get_env(key: str, default: str = "") -> str:
@@ -89,7 +89,7 @@ AVAILABLE_MODELS = [
         "provider": "anthropic",
         "name": "Claude 3.5 Haiku",
         "badge": "Anthropic Fast",
-        "description": "מהיר וחד — דורש מפתח Anthropic",
+        "description": "מהיר וחד, דורש מפתח Anthropic",
     },
     # OpenAI (BYOK)
     {
@@ -104,7 +104,7 @@ AVAILABLE_MODELS = [
         "provider": "openai",
         "name": "GPT-4o Mini",
         "badge": "OpenAI Fast",
-        "description": "מהיר וחסכוני — דורש מפתח OpenAI",
+        "description": "מהיר וחסכוני, דורש מפתח OpenAI",
     },
 ]
 
@@ -155,6 +155,7 @@ def build_base_system_prompt(agent_name: str, personality: str = "direct", mode:
 
 סגנון ואישיות:
 - דבר בטבעיות בשפה של המשתמש (עברית או אנגלית).
+- אל תשתמש במקפים ארוכים (em-dash / —) בתשובות שלך; השתמש בפסיקים, נקודותיים או משפטים קצרים.
 - {p_text}
 - {m_info['prompt']}
 
@@ -164,7 +165,7 @@ def build_base_system_prompt(agent_name: str, personality: str = "direct", mode:
 - נהל משימות עם `add_task` / `list_tasks` / `complete_task`, ותזכורות מתוזמנות עם `schedule_reminder`.
 - שמור פתקים עם `save_note` וחפש מידע עדכני ברשת עם `web_search` ו-`fetch_webpage`.
 - לבניית אתר מעוצב וחי השתמש ב-`create_website` ותן למשתמש את הקישור `/sites/<slug>`.
-- ליצירת תמונות השתמש ב-`generate_image` — היא תוצג ישירות בצ'אט עם כפתור הורדה.
+- ליצירת תמונות השתמש ב-`generate_image`, והיא תוצג ישירות בצ'אט עם כפתור הורדה.
 - לייצוא קובץ להורדה (למשל CSV, JSON, Markdown, Python, HTML, TXT) השתמש ב-`export_file` ותן למשתמש את קישור ההורדה `/api/exports/<filename>`.
 {extra}
 """

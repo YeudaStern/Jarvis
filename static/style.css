@@ -22,7 +22,9 @@
 
   --accent: #ef4444;
   --accent-2: #f59e0b;
-  --accent-glow: rgba(239, 68, 68, 0.28);
+  --accent-glow: rgba(239, 68, 68, 0.34);
+  --aura-1: #ef4444;
+  --aura-2: #f59e0b;
 }
 
 [data-theme="light"] {
@@ -41,11 +43,61 @@
   --code-bg: #1c1c1e;
 }
 
-[data-accent="ironman"] { --accent: #ef4444; --accent-2: #f59e0b; --accent-glow: rgba(239, 68, 68, 0.3); }
-[data-accent="jarvis"]  { --accent: #38bdf8; --accent-2: #6366f1; --accent-glow: rgba(56, 189, 248, 0.3); }
-[data-accent="cyber"]   { --accent: #a855f7; --accent-2: #ec4899; --accent-glow: rgba(168, 85, 247, 0.3); }
-[data-accent="emerald"] { --accent: #10b981; --accent-2: #06b6d4; --accent-glow: rgba(16, 185, 129, 0.3); }
-[data-accent="mono"]    { --accent: #71717a; --accent-2: #a1a1aa; --accent-glow: rgba(161, 161, 170, 0.25); }
+[data-accent="ironman"] { --accent: #ef4444; --accent-2: #f59e0b; --accent-glow: rgba(239, 68, 68, 0.38); --scroll-btn-bg: #7c3b20; }
+[data-accent="gamma"]   { --accent: #22c55e; --accent-2: #10b981; --accent-glow: rgba(34, 197, 94, 0.38); --scroll-btn-bg: #1f5c35; }
+[data-accent="spider"]  { --accent: #e11d48; --accent-2: #2563eb; --accent-glow: rgba(225, 29, 72, 0.38); --scroll-btn-bg: #6b213a; }
+[data-accent="mystic"]  { --accent: #f59e0b; --accent-2: #eab308; --accent-glow: rgba(245, 158, 11, 0.38); --scroll-btn-bg: #6b4d16; }
+[data-accent="captain"] { --accent: #3b82f6; --accent-2: #94a3b8; --accent-glow: rgba(59, 130, 246, 0.38); --scroll-btn-bg: #1e3a66; }
+[data-accent="jarvis"]  { --accent: #38bdf8; --accent-2: #6366f1; --accent-glow: rgba(56, 189, 248, 0.38); --scroll-btn-bg: #1d4e6b; }
+[data-accent="cyber"]   { --accent: #a855f7; --accent-2: #ec4899; --accent-glow: rgba(168, 85, 247, 0.38); --scroll-btn-bg: #582875; }
+[data-accent="emerald"] { --accent: #10b981; --accent-2: #06b6d4; --accent-glow: rgba(16, 185, 129, 0.38); --scroll-btn-bg: #16594c; }
+[data-accent="sunset"]  { --accent: #fb7185; --accent-2: #fb923c; --accent-glow: rgba(251, 113, 133, 0.38); --scroll-btn-bg: #7a3342; }
+[data-accent="arctic"]  { --accent: #67e8f9; --accent-2: #818cf8; --accent-glow: rgba(103, 232, 249, 0.38); --scroll-btn-bg: #234d63; }
+[data-accent="mono"]    { --accent: #71717a; --accent-2: #a1a1aa; --accent-glow: rgba(161, 161, 170, 0.28); --scroll-btn-bg: #3f3f46; }
+
+/* Subtle theme-colored accents across interactive elements */
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 20px var(--accent-glow);
+}
+.subtab.active,
+.filter-pill.active,
+.mode-chip.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+  color: #ffffff !important;
+}
+.bottom-nav-btn.active {
+  color: var(--text);
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+.composer-pill:focus-within {
+  box-shadow: 0 0 0 1.5px var(--accent-glow);
+}
+.dashed-btn:hover {
+  border-color: var(--accent);
+}
+.modal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-back-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.15s;
+}
+.modal-back-btn:hover { background: var(--surface-3); }
 
 * {
   box-sizing: border-box;
@@ -595,27 +647,32 @@ html, body {
   cursor: pointer;
 }
 .center-avatar-ring {
+  position: relative;
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  overflow: hidden;
+  padding: 2px;
   background: #000;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  transform-style: preserve-3d;
 }
 .center-avatar-btn:hover .center-avatar-ring {
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 .center-avatar-img {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
   display: block;
 }
 .center-avatar-pill {
   margin-top: -13px;
   position: relative;
-  z-index: 2;
+  z-index: 4;
   background: #2c2c2e;
   color: #ffffff;
   border-radius: 999px;
@@ -630,20 +687,65 @@ html, body {
 .center-thinking-badge {
   margin-top: 4px;
   font-size: 11px;
-  font-weight: 600;
-  color: #f2f2f7;
-  background: rgba(44, 44, 46, 0.92);
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--aura-1, var(--accent)), var(--aura-2, var(--accent-2)));
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 2px 11px;
+  box-shadow: 0 4px 14px var(--accent-glow);
+  animation: badgeBreath 1.6s ease-in-out infinite;
 }
 
+/* Expressive 3D Avatar Thinking Animation: Spinning Holographic Halo + 3D Head-Turn + Energy Pulse */
 .center-avatar-ring.is-thinking {
-  animation: avatarPulse 2.2s ease-in-out infinite;
-  box-shadow: 0 0 22px var(--accent-glow), 0 8px 24px rgba(0, 0, 0, 0.85);
+  padding: 3px;
+  animation: avatarThink3D 3.4s ease-in-out infinite;
+  box-shadow: 0 0 28px var(--aura-1, var(--accent)), 0 0 46px var(--accent-glow), 0 10px 26px rgba(0, 0, 0, 0.9);
 }
-@keyframes avatarPulse {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.06); }
+.center-avatar-ring.is-thinking::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--aura-1, var(--accent)), var(--aura-2, var(--accent-2)), transparent 55%, var(--aura-1, var(--accent)));
+  animation: haloSpin 1.35s linear infinite;
+  z-index: 0;
+}
+.center-avatar-ring.is-thinking::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--aura-2, var(--accent-2));
+  opacity: 0.6;
+  animation: energyRipple 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  z-index: 0;
+}
+.center-avatar-ring.is-thinking .center-avatar-img {
+  animation: avatarFocusGlow 2.2s ease-in-out infinite;
+}
+
+@keyframes avatarThink3D {
+  0%   { transform: perspective(650px) rotateY(0deg) rotateX(0deg) translateY(0px) scale(1.03); }
+  25%  { transform: perspective(650px) rotateY(-18deg) rotateX(7deg) translateY(-4px) scale(1.09); }
+  55%  { transform: perspective(650px) rotateY(16deg) rotateX(-6deg) translateY(-6px) scale(1.08); }
+  80%  { transform: perspective(650px) rotateY(-9deg) rotateX(4deg) translateY(-2px) scale(1.05); }
+  100% { transform: perspective(650px) rotateY(0deg) rotateX(0deg) translateY(0px) scale(1.03); }
+}
+@keyframes haloSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes energyRipple {
+  0%   { transform: scale(0.92); opacity: 0.75; }
+  100% { transform: scale(1.36); opacity: 0; }
+}
+@keyframes avatarFocusGlow {
+  0%, 100% { filter: brightness(1.03) contrast(1.05) saturate(1.08); }
+  50%      { filter: brightness(1.18) contrast(1.12) saturate(1.22); }
+}
+@keyframes badgeBreath {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.05); }
 }
 
 /* Top-Right Settings Pill Button (Exact size/shape of "Invite" pill in Image 1) */

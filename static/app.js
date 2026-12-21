@@ -477,6 +477,8 @@ function renderTopHelmet() {
     const label = state.avatarHero === "jarvis" ? (state.settings?.agent_name || "Jarvis") : info.name;
     el.centerAvatarName.textContent = label;
   }
+  if (info.aura1) document.documentElement.style.setProperty("--aura-1", info.aura1);
+  if (info.aura2) document.documentElement.style.setProperty("--aura-2", info.aura2);
 }
 
 function setHelmetThinking(active, statusText = "חושב...") {
@@ -774,7 +776,7 @@ function renderFeed() {
     `;
     card.querySelector(".discuss-btn").addEventListener("click", () => {
       switchTab("chat");
-      sendMessage(`בוא נרחיב על הנושא מהפיד שלי: "${item.title}" — ${item.summary}`);
+      sendMessage(`בוא נרחיב על הנושא מהפיד שלי: "${item.title}": ${item.summary}`);
     });
     card.querySelector(".save-note-btn").addEventListener("click", async () => {
       await fetch("/api/notes", {
@@ -805,7 +807,7 @@ document.getElementById("feedPromptForm").addEventListener("submit", async (e) =
 });
 
 document.getElementById("refreshFeedAiBtn").addEventListener("click", async () => {
-  const topics = el.feedPromptInput.value.trim() || "כלי AI חדשים, טכנולוגיה, מארוול ואסטרופיזיקה";
+  const topics = el.feedPromptInput.value.trim() || "כלי AI חדשים, חדשות טכנולוגיה, פרודוקטיביות ומדע";
   await fetch("/api/settings", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -864,7 +866,7 @@ function renderIdeas() {
     });
     card.querySelector(".chat-idea-btn").addEventListener("click", () => {
       switchTab("chat");
-      sendMessage(`בוא נפתח את הרעיון הזה ביחד: "${idea.title}"${idea.description ? ` — ${idea.description}` : ""}`);
+      sendMessage(`בוא נפתח את הרעיון הזה ביחד: "${idea.title}"${idea.description ? `: ${idea.description}` : ""}`);
     });
     card.querySelector(".del-btn").addEventListener("click", async () => {
       await fetch(`/api/ideas/${idea.id}`, { method: "DELETE" });
@@ -1073,7 +1075,7 @@ function applyTheme(themeMode, accentTheme) {
 function applyUserSettings(settings, user) {
   state.settings = settings;
   state.user = user;
-  state.avatarHero = settings.avatar_hero || "jarvis";
+  state.avatarHero = settings.avatar_hero === "stark" ? "hulk" : (settings.avatar_hero || "jarvis");
   renderTopHelmet();
 
   const aName = settings.agent_name || "Jarvis";
@@ -1087,7 +1089,8 @@ function applyUserSettings(settings, user) {
   applyTheme(settings.theme_mode, settings.accent_theme);
 
   if (settings.default_model) el.modelSelect.value = settings.default_model;
-  if (settings.default_thinking) el.thinkingSelect.value = settings.default_thinking;
+  const savedThink = settings.default_thinking;
+  el.thinkingSelect.value = (!savedThink || savedThink === "minimal") ? "medium" : savedThink;
   state.mode = settings.default_mode || "assistant";
   renderModelPopover();
   renderThinkingAndModePopover();
@@ -1135,7 +1138,7 @@ async function bootstrap() {
     el.authScreen.classList.remove("hidden");
     el.appShell.classList.add("hidden");
     if (el.authError) {
-      el.authError.textContent = "שגיאה בטעינת המערכת — נסה לרענן שוב";
+      el.authError.textContent = "שגיאה בטעינת המערכת. נסה לרענן שוב";
       el.authError.classList.remove("hidden");
     }
   }
@@ -1168,7 +1171,7 @@ document.querySelectorAll(".auth-tab").forEach((tab) => {
     el.displayNameField.classList.toggle("hidden", state.authMode !== "register");
     document.getElementById("recoveryField").classList.toggle("hidden", state.authMode === "login");
     document.getElementById("recoveryLabel").textContent =
-      state.authMode === "reset" ? "מילת השחזור שלך (חובה)" : "מילת שחזור (אופציונלי — למקרה שתשכח סיסמה)";
+      state.authMode === "reset" ? "מילת השחזור שלך (חובה)" : "מילת שחזור (אופציונלי, למקרה שתשכח סיסמה)";
     document.getElementById("passwordLabel").textContent =
       state.authMode === "reset" ? "סיסמה חדשה" : "סיסמה";
     el.authSubmitBtn.textContent =
@@ -1927,9 +1930,36 @@ el.voiceBtn.addEventListener("click", () => {
 // --- Personal Area / Settings Modal ---
 
 const personalModal = document.getElementById("personalModal");
+const settingsBackBtn = document.getElementById("settingsBackBtn");
 let chosenTheme = "dark";
 let chosenAccent = "ironman";
 let chosenAvatar = "jarvis";
+let settingsTabHistory = ["identity"];
+
+function activateSettingsSubtab(subId, pushHistory = true) {
+  if (!subId) return;
+  const current = settingsTabHistory[settingsTabHistory.length - 1];
+  if (pushHistory && current !== subId) {
+    settingsTabHistory.push(subId);
+  }
+  document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === subId));
+  document.querySelectorAll(".subpanel").forEach((x) => x.classList.toggle("active", x.id === `sub-${subId}`));
+  if (settingsBackBtn) {
+    settingsBackBtn.classList.toggle("hidden", settingsTabHistory.length <= 1);
+  }
+}
+
+if (settingsBackBtn) {
+  settingsBackBtn.addEventListener("click", () => {
+    if (settingsTabHistory.length > 1) {
+      settingsTabHistory.pop();
+      const prev = settingsTabHistory[settingsTabHistory.length - 1];
+      activateSettingsSubtab(prev, false);
+    } else {
+      personalModal.classList.add("hidden");
+    }
+  });
+}
 
 function renderAvatarPicker() {
   const grid = document.getElementById("avatarPickerGrid");
@@ -1947,6 +1977,11 @@ function renderAvatarPicker() {
     btn.addEventListener("click", () => {
       chosenAvatar = id;
       state.avatarHero = id;
+      if (hero.accent) {
+        chosenAccent = hero.accent;
+        syncThemeChips();
+        applyTheme(chosenTheme, chosenAccent);
+      }
       renderTopHelmet();
       renderAvatarPicker();
     });
@@ -1957,6 +1992,8 @@ function renderAvatarPicker() {
 async function openPersonalArea() {
   closeDrawer();
   closeAllPopovers();
+  settingsTabHistory = ["identity"];
+  activateSettingsSubtab("identity", false);
   const data = await fetch("/api/settings").then((r) => r.json());
   const s = data.settings;
   const st = data.stats;
@@ -1974,7 +2011,7 @@ async function openPersonalArea() {
 
   chosenTheme = s.theme_mode || "dark";
   chosenAccent = s.accent_theme || "ironman";
-  chosenAvatar = s.avatar_hero || "jarvis";
+  chosenAvatar = s.avatar_hero === "stark" ? "hulk" : (s.avatar_hero || "jarvis");
   syncThemeChips();
   renderAvatarPicker();
 
@@ -2007,10 +2044,7 @@ document.querySelectorAll("[data-accent-choice]").forEach((b) => b.addEventListe
 
 document.querySelectorAll(".subtab").forEach((t) => {
   t.addEventListener("click", () => {
-    document.querySelectorAll(".subtab").forEach((x) => x.classList.remove("active"));
-    document.querySelectorAll(".subpanel").forEach((x) => x.classList.remove("active"));
-    t.classList.add("active");
-    document.getElementById(`sub-${t.dataset.sub}`).classList.add("active");
+    activateSettingsSubtab(t.dataset.sub, true);
   });
 });
 
