@@ -250,7 +250,14 @@ def serve_index():
     index_file = STATIC_DIR / "index.html"
     if not index_file.exists():
         return {"status": "ok", "agent": AGENT_NAME}
-    return FileResponse(str(index_file))
+    return FileResponse(
+        str(index_file),
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
 
 
 @app.get("/sites/{uid}/{slug}", response_class=HTMLResponse)
