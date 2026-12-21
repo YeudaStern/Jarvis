@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
-  <link rel="stylesheet" href="/static/style.css?v=20261221b" />
+  <link rel="stylesheet" href="/static/style.css?v=20261221c" />
 </head>
 <body>
   <!-- Clean Monochrome Vector Icon Sprite (Exact match to reference UI) -->
@@ -115,7 +115,7 @@
         <img src="/static/avatars/jarvis.jpg" alt="Jarvis" />
       </div>
       <h1 class="auth-title">Jarvis</h1>
-      <p class="auth-subtitle">הסוכן האישי שלך — שיחות, פיד, רעיונות, משימות וספרייה</p>
+      <p class="auth-subtitle">הסוכן האישי שלך לשיחות, פיד, רעיונות, משימות וספרייה</p>
 
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" data-mode="login">התחברות</button>
@@ -205,8 +205,8 @@
   <select id="modelSelect" class="hidden"></select>
   <select id="thinkingSelect" class="hidden">
     <option value="minimal">minimal</option>
-    <option value="low" selected>low</option>
-    <option value="medium">medium</option>
+    <option value="low">low</option>
+    <option value="medium" selected>medium</option>
     <option value="high">high</option>
   </select>
 
@@ -307,7 +307,7 @@
           <div class="welcome-card-stack" id="welcomeScreen">
             <div class="jarvis-card">
               <div class="jarvis-card-heading">היי <span id="welcomeUserName"></span> 👋 אני <span id="welcomeAgentName">Jarvis</span></div>
-              <p>הסוכן האישי שלך — זוכר משימות ותזכורות, יוצר אתרים מעוצבים ותמונות, עוקב אחרי פיד מותאם אישית ומציע רעיונות חכמים.</p>
+              <p>הסוכן האישי שלך. זוכר משימות ותזכורות, יוצר אתרים מעוצבים ותמונות, עוקב אחרי פיד מותאם אישית ומציע רעיונות חכמים.</p>
               <p>אפשר לכתוב לי כל דבר למטה, או לבחור אחת מהפעולות המהירות:</p>
               <div class="dashed-suggestions">
                 <button type="button" class="dashed-btn" data-action="tab:ideas">קח אותי ללשונית רעיונות</button>
@@ -366,9 +366,9 @@
 
           <div class="jarvis-card feed-config-card">
             <div class="jarvis-card-heading">התאמת הפיד שלך</div>
-            <p class="muted-text">כתוב אילו נושאים מעניינים אותך (למשל: מארוול, אסטרופיזיקה, כלי AI חדשים, פיתוח, עיצוב):</p>
+            <p class="muted-text">כתוב אילו נושאים מעניינים אותך (למשל: חדשות טכנולוגיה, כלי AI חדשים, פרודוקטיביות, עיצוב, מדע):</p>
             <form id="feedPromptForm" class="inline-stack-form">
-              <textarea id="feedPromptInput" rows="2" placeholder="למשל: מארוול, כלי AI חדשים, עיצוב ממשקים וטכנולוגיה..."></textarea>
+              <textarea id="feedPromptInput" rows="2" placeholder="למשל: חדשות טכנולוגיה, כלי AI חדשים, פרודוקטיביות ועיצוב..."></textarea>
               <div class="form-row-end">
                 <button type="submit" class="btn-subtle">שמור נושאים</button>
               </div>
@@ -527,7 +527,7 @@
         </div>
         <div class="field">
           <label>שם המרחב</label>
-          <input type="text" id="spaceNameInput" placeholder="למשל: אתר מארוול MCU" required />
+          <input type="text" id="spaceNameInput" placeholder="למשל: תכנון פרויקט אישי" required />
         </div>
         <div class="field">
           <label>הנחיות ייעודיות למרחב (אופציונלי)</label>
@@ -544,7 +544,10 @@
   <div class="modal-backdrop hidden" id="personalModal">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3>⚙️ הגדרות ואזור אישי</h3>
+        <div class="modal-header-right">
+          <button class="modal-back-btn hidden" id="settingsBackBtn" type="button" title="חזור לעמוד הקודם">→ חזור</button>
+          <h3>⚙️ הגדרות ואזור אישי</h3>
+        </div>
         <button class="icon-btn" id="closePersonalBtn" type="button">✕</button>
       </div>
       <div class="modal-subtabs">
@@ -593,7 +596,7 @@
 
         <div class="subpanel" id="sub-appearance">
           <div class="field">
-            <label>🦸 בחר אווטאר 3D ריאליסטי</label>
+            <label>🦸 בחר אווטאר 3D (מתאים אוטומטית את הצבע והאנימציה!)</label>
             <div class="avatar-picker-grid" id="avatarPickerGrid"></div>
           </div>
           <div class="field">
@@ -604,12 +607,18 @@
             </div>
           </div>
           <div class="field">
-            <label>ערכת צבעי דגש</label>
+            <label>ערכות צבעים לאתר</label>
             <div class="accent-grid">
               <button type="button" class="accent-swatch" data-accent-choice="ironman" style="--sw:#ef4444;--sw2:#f59e0b">Iron Man</button>
+              <button type="button" class="accent-swatch" data-accent-choice="gamma" style="--sw:#22c55e;--sw2:#10b981">Gamma Green</button>
+              <button type="button" class="accent-swatch" data-accent-choice="spider" style="--sw:#e11d48;--sw2:#2563eb">Spider Tech</button>
+              <button type="button" class="accent-swatch" data-accent-choice="mystic" style="--sw:#f59e0b;--sw2:#eab308">Mystic Gold</button>
+              <button type="button" class="accent-swatch" data-accent-choice="captain" style="--sw:#3b82f6;--sw2:#94a3b8">Shield Blue</button>
               <button type="button" class="accent-swatch" data-accent-choice="jarvis" style="--sw:#38bdf8;--sw2:#6366f1">Jarvis Cyan</button>
               <button type="button" class="accent-swatch" data-accent-choice="cyber" style="--sw:#a855f7;--sw2:#ec4899">Cyber Neon</button>
-              <button type="button" class="accent-swatch" data-accent-choice="emerald" style="--sw:#10b981;--sw2:#06b6d4">Emerald</button>
+              <button type="button" class="accent-swatch" data-accent-choice="emerald" style="--sw:#10b981;--sw2:#06b6d4">Ocean Mint</button>
+              <button type="button" class="accent-swatch" data-accent-choice="sunset" style="--sw:#fb7185;--sw2:#fb923c">Sunset Coral</button>
+              <button type="button" class="accent-swatch" data-accent-choice="arctic" style="--sw:#67e8f9;--sw2:#818cf8">Arctic Ice</button>
               <button type="button" class="accent-swatch" data-accent-choice="mono" style="--sw:#64748b;--sw2:#94a3b8">Minimal</button>
             </div>
           </div>
@@ -738,7 +747,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
-  <script src="/static/helmet-component.js?v=20261221b"></script>
-  <script src="/static/app.js?v=20261221b"></script>
+  <script src="/static/helmet-component.js?v=20261221c"></script>
+  <script src="/static/app.js?v=20261221c"></script>
 </body>
 </html>

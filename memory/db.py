@@ -134,7 +134,7 @@ def init_db() -> None:
                 personality TEXT NOT NULL DEFAULT 'direct',
                 custom_instructions TEXT NOT NULL DEFAULT '',
                 default_model TEXT NOT NULL DEFAULT 'gemini-4-hydrogen',
-                default_thinking TEXT NOT NULL DEFAULT 'low',
+                default_thinking TEXT NOT NULL DEFAULT 'medium',
                 default_mode TEXT NOT NULL DEFAULT 'assistant',
                 theme_mode TEXT NOT NULL DEFAULT 'dark',
                 accent_theme TEXT NOT NULL DEFAULT 'ironman',

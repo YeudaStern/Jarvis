@@ -345,7 +345,10 @@ class Agent:
             tools = self._build_tools(enable_web_search=enable_web_search, enable_code_execution=enable_code_execution)
             gen_config: dict[str, Any] = {}
             if active_model.startswith("gemini-4") or active_model.startswith("gemini-3"):
-                gen_config["thinking_level"] = active_thinking
+                safe_thinking = active_thinking
+                if active_model in ("gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon") and safe_thinking == "minimal":
+                    safe_thinking = "medium"
+                gen_config["thinking_level"] = safe_thinking
                 gen_config["thinking_summaries"] = "auto"
 
             accumulated_reply_parts: list[str] = []
@@ -366,7 +369,7 @@ class Agent:
                     "stream": True,
                 }
                 if gen_config:
-                    kwargs["generation_config"] = gen_config
+                    kwargs["generation_config"] = dict(gen_config)
                 if current_interaction_id:
                     kwargs["previous_interaction_id"] = current_interaction_id
 
@@ -399,6 +402,25 @@ class Agent:
                     except Exception as e:
                         last_error = e
                         err_str = str(e)
+                        if "thinking level" in err_str.lower() or "thinking_level" in err_str.lower():
+                            retry_cfg = dict(kwargs.get("generation_config") or {})
+                            if retry_cfg.get("thinking_level") != "medium":
+                                retry_cfg["thinking_level"] = "medium"
+                                kwargs["generation_config"] = retry_cfg
+                                try:
+                                    stream = client.interactions.create(**kwargs)
+                                    break
+                                except Exception as e_med:
+                                    last_error = e_med
+                            # Final retry without explicit thinking_level
+                            retry_cfg.pop("thinking_level", None)
+                            kwargs["generation_config"] = retry_cfg
+                            try:
+                                stream = client.interactions.create(**kwargs)
+                                break
+                            except Exception as e_none:
+                                last_error = e_none
+                                continue
                         is_transient = any(
                             code in err_str
                             for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "high demand", "quota")
